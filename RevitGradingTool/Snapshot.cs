@@ -15,6 +15,9 @@ namespace RevitGradingTool
         public string FamilyName { get; set; }    // 族群名稱（例如「馬桶」）；牆、樓板等系統族群為空
         public string FamilyType { get; set; }    // 類型名稱
         public string Material { get; set; }
+        // 材質屬性「類別|R,G,B|透明度|密度」，多個材質用「; 」分隔（改名不會改變這些屬性）：
+        // 材質名稱不同但屬性相同 → 視為同一種材質（學生只是把材質改名）
+        public string MaterialSig { get; set; }
         public double Width { get; set; }
         public double Height { get; set; }
         public double Depth { get; set; }
@@ -40,6 +43,19 @@ namespace RevitGradingTool
         // 需要比對的參數（例如樓梯的級高、級深、階數；牆高；門的翻轉）
         public Dictionary<string, double> Nums { get; set; } = new Dictionary<string, double>();   // 數值（mm 或個數）
         public Dictionary<string, string> Texts { get; set; } = new Dictionary<string, string>();  // 文字（樓層名稱、是/否）
+    }
+
+    // 內建族群（手畫的造型牆、造型版…）沒有尺寸參數，改記外框長寬高和實體體積（存在 ElementSnapshot.Nums），
+    // 比對時才分得出「形狀畫錯」和「整個放錯位置」
+    public static class ShapeKeys
+    {
+        public const string Length = "外框長";   // X 方向（mm）
+        public const string Width = "外框寬";    // Y 方向（mm）
+        public const string Height = "外框高";   // Z 方向（mm）
+        public const string Volume = "體積";     // 實體體積（m³）
+
+        public static bool IsShapeKey(string key) =>
+            key == Length || key == Width || key == Height || key == Volume;
     }
 
     public class ModelSnapshot

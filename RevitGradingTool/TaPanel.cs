@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Windows.Forms;
 
@@ -309,12 +310,21 @@ namespace RevitGradingTool
             };
             if (dlg.ShowDialog() != DialogResult.OK) return;
 
+            // 全選資料夾時會一起選到 Revit 自動備份檔（例如「xxx.0001.rvt」），不當成學生
+            var files = dlg.FileNames.Where(f => !IsRevitBackup(f)).ToArray();
+            if (files.Length == 0) return;
+
             loadStandardBtn.Enabled = false;
             loadStudentsBtn.Enabled = false;
             ShowProgress("\u6e96\u5099\u958b\u555f\u6a21\u578b\u2026");
-            ImportRequested?.Invoke(standardRvtPath, dlg.FileNames);
+            ImportRequested?.Invoke(standardRvtPath, files);
 
         }
+
+        // Revit 存檔時自動產生的備份檔：檔名結尾是「.0001.rvt」這種 4 位數編號
+        public static bool IsRevitBackup(string path) =>
+            System.Text.RegularExpressions.Regex.IsMatch(System.IO.Path.GetFileName(path), @"\.\d{4}\.rvt$",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
         // 以下由 AutoImportEvent 在 Revit 主執行緒呼叫
 

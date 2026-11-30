@@ -4,6 +4,7 @@ using Autodesk.Revit.UI;
 using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace RevitGradingTool
@@ -31,7 +32,7 @@ namespace RevitGradingTool
             string inputFolder = folderDlg.SelectedPath;
             string outputFolder = outputDlg.SelectedPath;
 
-            var rvtFiles = Directory.GetFiles(inputFolder, "*.rvt");
+            var rvtFiles = Directory.GetFiles(inputFolder, "*.rvt").Where(f => !TaPanel.IsRevitBackup(f)).ToArray();
             if (rvtFiles.Length == 0)
             {
                 TaskDialog.Show("\u932f\u8aa4", "\u8cc7\u6599\u593e\u5167\u6c92\u6709 .rvt \u6a94\u6848");

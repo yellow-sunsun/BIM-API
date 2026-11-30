@@ -48,6 +48,10 @@ equip_free,特製設備/一般模型,21
 floor,樓板,236
 furniture,家具,21
 generic,一般模型/專用設備,71
+grc,造型牆(內建族群),5
+grc_free,造型牆(內建族群),2
+inplace,造型牆(內建族群),13
+inplace_free,造型牆(內建族群),8
 light,照明設備,0
 mep,機電構件,0
 plumb,衛浴設備,100

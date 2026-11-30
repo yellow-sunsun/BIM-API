@@ -142,6 +142,7 @@ namespace RevitGradingTool
             {
                 Material mat = doc.GetElement(matIds.First()) as Material;
                 snap.Material = mat?.Name ?? "";
+                if (mat != null) snap.MaterialSig = MaterialSig(doc, mat);
             }
 
             snap.Width = GetParamMM(el, BuiltInParameter.GENERIC_WIDTH);
@@ -149,7 +150,108 @@ namespace RevitGradingTool
             snap.Depth = GetParamMM(el, BuiltInParameter.GENERIC_DEPTH);
 
             ReadProperties(doc, el, bic, snap);
+            ReadInPlaceShape(el, snap);
             return snap;
+        }
+
+        // 內建族群（手畫的造型牆、造型版…）沒有尺寸參數：記錄外框長寬高和實體體積，
+        // 比對時才分得出「形狀畫錯」和「整個放錯位置」
+        private const double FT3_TO_M3 = 0.028316846592;
+
+        // 自己建的門窗族群常用自訂參數，不是內建的寬度、高度：內建參數找不到時再依名稱找
+        private static readonly string[] WIDTH_NAMES = { "\u5bec\u5ea6", "\u5bec", "Width" };
+        private static readonly string[] HEIGHT_NAMES = { "\u9ad8\u5ea6", "\u9ad8", "Height" };
+
+        // 依序找第一個有值的長度參數（先內建參數、再依名稱；都是先看實體，再看類型）
+        private static void PutSizeMM(ElementSnapshot snap, FamilyInstance fi, string key, string[] names, params BuiltInParameter[] bips)
+        {
+            var found = new List<Parameter>();
+            foreach (var bip in bips)
+            {
+                found.Add(fi.get_Parameter(bip));
+                found.Add(fi.Symbol?.get_Parameter(bip));
+            }
+            foreach (var name in names)
+            {
+                found.Add(fi.LookupParameter(name));
+                found.Add(fi.Symbol?.LookupParameter(name));
+            }
+            foreach (Parameter p in found)
+            {
+                if (p != null && p.StorageType == StorageType.Double && p.AsDouble() > 0)
+                {
+                    snap.Nums[key] = Math.Round(p.AsDouble() * FT_TO_MM, 1);
+                    return;
+                }
+            }
+        }
+
+        private static void ReadInPlaceShape(Element el, ElementSnapshot snap)
+        {
+            if (!(el is FamilyInstance fi) || fi.Symbol?.Family?.IsInPlace != true) return;
+            BoundingBoxXYZ bb = el.get_BoundingBox(null);
+            if (bb == null) return;
+
+            snap.Nums[ShapeKeys.Length] = Math.Round((bb.Max.X - bb.Min.X) * FT_TO_MM, 1);
+            snap.Nums[ShapeKeys.Width] = Math.Round((bb.Max.Y - bb.Min.Y) * FT_TO_MM, 1);
+            snap.Nums[ShapeKeys.Height] = Math.Round((bb.Max.Z - bb.Min.Z) * FT_TO_MM, 1);
+
+            double volume = SolidVolume(el.get_Geometry(new Options { ComputeReferences = false }));
+            if (volume > 0) snap.Nums[ShapeKeys.Volume] = Math.Round(volume * FT3_TO_M3, 4);
+
+            // 內建族群讀不到構件材質，改從幾何面收集（名稱不同時靠材質和外形判斷是不是同一個東西）
+            if (string.IsNullOrEmpty(snap.Material))
+            {
+                var mats = new SortedDictionary<string, Material>();
+                CollectMaterials(el.Document, el.get_Geometry(new Options { ComputeReferences = false }), mats);
+                if (mats.Count > 0)
+                {
+                    snap.Material = string.Join(", ", mats.Keys);
+                    snap.MaterialSig = string.Join("; ", mats.Values.Select(m => MaterialSig(el.Document, m)));
+                }
+            }
+        }
+
+        private static void CollectMaterials(Document doc, GeometryElement geo, SortedDictionary<string, Material> mats)
+        {
+            if (geo == null) return;
+            foreach (GeometryObject g in geo)
+            {
+                if (g is Solid s && s.Volume > 0)
+                {
+                    foreach (Face f in s.Faces)
+                        if (doc.GetElement(f.MaterialElementId) is Material m) mats[m.Name] = m;
+                }
+                else if (g is GeometryInstance gi) CollectMaterials(doc, gi.GetInstanceGeometry(), mats);
+            }
+        }
+
+        // 材質屬性「類別|R,G,B|透明度|密度(kg/m3)」：材質改名後這些都不變，
+        // 比對時名稱不同但屬性相同就視為同一種材質
+        private static string MaterialSig(Document doc, Material m)
+        {
+            string color = m.Color != null && m.Color.IsValid ? $"{m.Color.Red},{m.Color.Green},{m.Color.Blue}" : "-";
+            string density = "-";
+            if (doc.GetElement(m.StructuralAssetId) is PropertySetElement pse)
+            {
+                StructuralAsset asset = pse.GetStructuralAsset();
+                if (asset != null && asset.Density > 0)
+                    density = Math.Round(asset.Density / FT3_TO_M3).ToString("F0");
+            }
+            return $"{m.MaterialClass ?? ""}|{color}|{m.Transparency}|{density}";
+        }
+
+        // 實體體積總和（立方英尺），族群裡的幾何可能包在 GeometryInstance 裡
+        private static double SolidVolume(GeometryElement geo)
+        {
+            double v = 0;
+            if (geo == null) return 0;
+            foreach (GeometryObject g in geo)
+            {
+                if (g is Solid s && s.Volume > 0) v += s.Volume;
+                else if (g is GeometryInstance gi) v += SolidVolume(gi.GetInstanceGeometry());
+            }
+            return v;
         }
 
         // 位置與旋轉角（原本 6 個類別的算法不變）
@@ -279,6 +381,12 @@ namespace RevitGradingTool
                 // 門開向畫反、左右開反：位置和類型都一樣，只有翻轉狀態不同
                 snap.Texts["\u5167\u5916\u7ffb\u8f49"] = fi.FacingFlipped ? "\u662f" : "\u5426";
                 snap.Texts["\u5de6\u53f3\u7ffb\u8f49"] = fi.HandFlipped ? "\u662f" : "\u5426";
+
+                // 實際寬度、高度：類型名稱不同但尺寸相同時算正確（族群沒有這些參數就照舊比對名稱）
+                PutSizeMM(snap, fi, "\u5bec\u5ea6", WIDTH_NAMES, BuiltInParameter.DOOR_WIDTH, BuiltInParameter.WINDOW_WIDTH,
+                    BuiltInParameter.FAMILY_WIDTH_PARAM, BuiltInParameter.FAMILY_ROUGH_WIDTH_PARAM);
+                PutSizeMM(snap, fi, "\u9ad8\u5ea6", HEIGHT_NAMES, BuiltInParameter.DOOR_HEIGHT, BuiltInParameter.WINDOW_HEIGHT,
+                    BuiltInParameter.FAMILY_HEIGHT_PARAM, BuiltInParameter.FAMILY_ROUGH_HEIGHT_PARAM);
             }
             else if (el is Stairs st)
             {

@@ -32,6 +32,7 @@ from Autodesk.Revit.DB import (
     WorksharingSaveAsOptions, XYZ,
 )
 from Autodesk.Revit.DB import DirectShape, HostObject, MEPCurve, Mullion, Opening, Panel, Plane
+from Autodesk.Revit.DB import Color, Family, JoinGeometryUtils, Material, StorageType
 
 
 from Autodesk.Revit.DB.Architecture import Railing, RailingType, Stairs, StairsLandingType, StairsType
@@ -332,6 +333,13 @@ CANDIDATES = {
     "stairs_rail": ([CAT_STAIRS], lambda e: is_stairs(e) and len(stair_railings(e.Document, e)) > 0, None),
     "stairs_rail2": ([CAT_STAIRS], lambda e: is_stairs(e) and len(stair_railings(e.Document, e)) >= 2, "stairs_rail"),
     "stair_railing": ([CAT_RAIL], lambda e: isinstance(e, Railing) and e.HostId != ElementId.InvalidElementId, "railing"),
+    # 手畫的造型牆（內建族群，可能歸在一般模型或牆）：優先挑名稱有 GRC 的
+    "grc": ([CAT_GENERIC, CAT_WALL, CAT_SPECIAL], lambda e: is_in_place(e) and u"grc" in family_text(e), "inplace"),
+    "inplace": ([CAT_GENERIC, CAT_WALL, CAT_SPECIAL], is_in_place, None),
+    # 沒有和其他構件「接合幾何」的：旋轉、上下移動時才不會連帶改變旁邊構件被切掉的外形
+    "grc_free": ([CAT_GENERIC, CAT_WALL, CAT_SPECIAL],
+                 lambda e: is_in_place(e) and u"grc" in family_text(e) and not_joined(e), "inplace_free"),
+    "inplace_free": ([CAT_GENERIC, CAT_WALL, CAT_SPECIAL], lambda e: is_in_place(e) and not_joined(e), None),
 }
 
 CAT_LABEL = {"col": u"結構柱", "beam": u"結構構架", "wall": u"牆", "wall_free": u"牆",
@@ -343,7 +351,16 @@ CAT_LABEL = {"col": u"結構柱", "beam": u"結構構架", "wall": u"牆", "wall
              "generic": u"一般模型/專用設備", "railing_free": u"欄杆扶手", "railing": u"欄杆扶手",
              "stair_railing": u"欄杆扶手(樓梯)",
              "stairs": u"樓梯", "stairs_runs": u"樓梯", "stairs_landing": u"樓梯",
-             "stairs_rail": u"樓梯", "stairs_rail2": u"樓梯"}
+             "stairs_rail": u"樓梯", "stairs_rail2": u"樓梯",
+             "grc": u"造型牆(內建族群)", "inplace": u"造型牆(內建族群)",
+             "grc_free": u"造型牆(內建族群)", "inplace_free": u"造型牆(內建族群)"}
+
+
+def not_joined(e):
+    try:
+        return JoinGeometryUtils.GetJoinedElements(e.Document, e).Count == 0
+    except Exception:
+        return False
 
 
 def top_component(e):
@@ -833,6 +850,128 @@ def op_rotate(kind, deg):
     return run
 
 
+def bbox_center(el):
+    bb = el.get_BoundingBox(None)
+    return (bb.Min + bb.Max) * 0.5 if bb is not None else center_xyz(el)
+
+
+def op_rotate_in_place(deg):
+    """造型牆繞自己外框中心旋轉。Revit 沒有記錄內建族群的旋轉角，批改看到外框長寬互換 →「外形不同」1 個。
+    只挑沒有接合幾何的，否則旁邊被它切掉的構件外形也會跟著變。"""
+    def run(doc, rng):
+        unlock_constraints(doc)
+        el = pick(doc, rng, "grc_free")
+        p = bbox_center(el)
+        axis = Line.CreateBound(p, p + XYZ.BasisZ)
+        r = record(doc, "grc_free", el, u"繞外框中心旋轉 %d 度（%s）" % (deg, family_text(el)),
+                   u"外形不同 1（外框長寬互換）")
+        ElementTransformUtils.RotateElement(doc, el.Id, axis, deg * 3.141592653589793 / 180.0)
+        return [r]
+    return run
+
+
+OFFSET_PARAMS = (BuiltInParameter.INSTANCE_FREE_HOST_OFFSET_PARAM, BuiltInParameter.INSTANCE_ELEVATION_PARAM,
+                 BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM)
+
+
+LEVEL_PARAMS = (BuiltInParameter.INSTANCE_REFERENCE_LEVEL_PARAM, BuiltInParameter.FAMILY_LEVEL_PARAM,
+                BuiltInParameter.INSTANCE_SCHEDULE_ONLY_LEVEL_PARAM, BuiltInParameter.SCHEDULE_LEVEL_PARAM)
+
+
+def shift_down(doc, el, dz, lower):
+    """把構件往下移 dz（負值）到 lower 樓層。內建族群上下移動常常沒效果，依序試：
+    移動指令 → 高度偏移參數 → 改樓層參數 → 複製到下面再刪掉原本的。
+    每種方式各用一個子交易，外框真的往下 dz 才算成功（不成功就回復再試下一種）。
+    回傳用了哪種方式，都不行回傳 None。"""
+    bb0 = el.get_BoundingBox(None)
+    target = [el]   # 複製法會換成新的構件
+
+    def ok():
+        doc.Regenerate()
+        bb1 = target[0].get_BoundingBox(None)
+        return bb1 is not None and abs((bb1.Min.Z - bb0.Min.Z) - dz) < 10 * MM
+
+    def by_move():
+        ElementTransformUtils.MoveElement(doc, el.Id, XYZ(0, 0, dz))
+
+    def by_offset():
+        for bip in OFFSET_PARAMS:
+            p = el.get_Parameter(bip)
+            if p is not None and not p.IsReadOnly and p.StorageType == StorageType.Double:
+                p.Set(p.AsDouble() + dz)
+                return
+        raise Exception(u"沒有可改的高度偏移參數")
+
+    def by_level():
+        for bip in LEVEL_PARAMS:
+            p = el.get_Parameter(bip)
+            if p is not None and not p.IsReadOnly and p.StorageType == StorageType.ElementId:
+                p.Set(lower.Id)
+                return
+        raise Exception(u"沒有可改的樓層參數")
+
+    def by_copy():
+        new_ids = list(ElementTransformUtils.CopyElement(doc, el.Id, XYZ(0, 0, dz)))
+        if not new_ids:
+            raise Exception(u"複製失敗")
+        target[0] = doc.GetElement(new_ids[0])
+        if not ok():
+            return
+        doc.Delete(el.Id)
+
+    for how, fn in ((u"移動", by_move), (u"高度偏移參數", by_offset),
+                    (u"改樓層參數", by_level), (u"複製到下一層再刪掉原本的", by_copy)):
+        target[0] = el
+        st = SubTransaction(doc)
+        st.Start()
+        try:
+            fn()
+            if ok():
+                st.Commit()
+                return how
+        except Exception:
+            pass
+        st.RollBack()
+    return None
+
+
+def op_in_place_down_level(doc, rng):
+    """造型牆放錯樓層：整片往下移一層（移動距離 = 所在樓層和下一層的高差）。
+    移動後檢查外框真的往下了才算數，不行就換一片（子交易回復），都不行就跳過。"""
+    unlock_constraints(doc)
+    levels = sorted(FilteredElementCollector(doc).OfClass(Level), key=lambda lv: lv.Elevation)
+    els = candidates(doc, "grc_free")
+    rng.shuffle(els)
+    tried = []
+    for el in els:
+        bb = el.get_BoundingBox(None)
+        if bb is None:
+            continue
+        below = [lv for lv in levels if lv.Elevation <= bb.Min.Z + 1e-6]
+        if len(below) < 2:
+            continue
+        cur, lower = below[-1], below[-2]
+        dz = lower.Elevation - cur.Elevation
+        r = record(doc, "grc_free", el, u"", u"位置錯誤 1（放錯樓層）")
+        fam = family_text(el)   # 複製法會刪掉原本的構件，先記下名稱
+        st = SubTransaction(doc)
+        st.Start()
+        try:
+            how = shift_down(doc, el, dz, lower)
+        except Exception as ex:
+            how = None
+            tried.append(u"%s：%s" % (fam, ex))
+        if how is None:
+            st.RollBack()
+            tried.append(u"%s 四種方式都移不動" % fam)
+            continue
+        st.Commit()
+        r["detail"] = u"整片從 %s 往下移到 %s（%.0f mm，用%s，%s）" % (
+            elem_name(cur), elem_name(lower), dz / MM, how, fam)
+        return [r]
+    raise SkipVariant(u"沒有可以往下移一層的造型牆（%s）" % (u"；".join(tried[:5]) or u"下方都沒有樓層"))
+
+
 def nearest(els, target, exclude_ids):
     """離 target 最近的構件（同一間浴室裡的其他設備）。"""
     t = center_xyz(target)
@@ -1154,6 +1293,218 @@ def op_nothing(doc, rng):
              "detail": u"沒有改動（對照組）", "expect": u"0 個錯誤", "n": 0}]
 
 
+# ---------------------------------------------------------------------------
+# 只改名稱（對照組）：類型、族群、材質改名，尺寸和材質屬性都不變 → 批改應判 0 個錯誤
+# ---------------------------------------------------------------------------
+
+RENAMED = u"0 個錯誤（只改名稱）"
+SIZE_W = (BuiltInParameter.DOOR_WIDTH, BuiltInParameter.WINDOW_WIDTH,
+          BuiltInParameter.FAMILY_WIDTH_PARAM, BuiltInParameter.FAMILY_ROUGH_WIDTH_PARAM)
+SIZE_H = (BuiltInParameter.DOOR_HEIGHT, BuiltInParameter.WINDOW_HEIGHT,
+          BuiltInParameter.FAMILY_HEIGHT_PARAM, BuiltInParameter.FAMILY_ROUGH_HEIGHT_PARAM)
+
+
+def id_int(i):
+    return i.Value if hasattr(i, "Value") else i.IntegerValue
+
+
+def set_name(e, name):
+    try:
+        e.Name = name
+    except AttributeError:
+        Element.Name.__set__(e, name)
+
+
+def unique_name(existing, base):
+    name, n = base, 2
+    while name in existing:
+        name, n = u"%s(%d)" % (base, n), n + 1
+    return name
+
+
+WIDTH_NAMES = (u"寬度", u"寬", u"Width")
+HEIGHT_NAMES = (u"高度", u"高", u"Height")
+
+
+def size_mm(fi, bips):
+    """跟批改工具的 PutSizeMM 相同：先找內建參數、再依名稱找（自訂的「寬度」「寬」…），
+    都是先看實體、再看類型，第一個有值的（mm）。"""
+    names = WIDTH_NAMES if bips is SIZE_W else HEIGHT_NAMES
+    sym = fi.Symbol
+    found = []
+    for bip in bips:
+        found.append(fi.get_Parameter(bip))
+        found.append(sym.get_Parameter(bip) if sym is not None else None)
+    for n in names:
+        found.append(fi.LookupParameter(n))
+        found.append(sym.LookupParameter(n) if sym is not None else None)
+    for p in found:
+        if p is not None and p.StorageType == StorageType.Double and p.AsDouble() > 0:
+            return p.AsDouble() / MM
+    return None
+
+
+def has_size(e):
+    return size_mm(e, SIZE_W) is not None and size_mm(e, SIZE_H) is not None
+
+
+def param_names(e):
+    """構件（實體 + 類型）的長度參數名稱，找不到尺寸時印出來方便判斷參數叫什麼。"""
+    names = set()
+    for x in (e, getattr(e, "Symbol", None)):
+        if x is None:
+            continue
+        for p in x.Parameters:
+            if p.StorageType == StorageType.Double:
+                names.add(p.Definition.Name)
+    return u"、".join(sorted(names))
+
+
+def floor_thickness(e):
+    p = e.get_Parameter(BuiltInParameter.FLOOR_ATTR_THICKNESS_PARAM)
+    return p.AsDouble() / MM if p is not None and p.HasValue and p.AsDouble() > 0 else None
+
+
+def cm(v_mm):
+    return u"%g" % round(v_mm / 10.0, 1)
+
+
+def name_wall(doc, el, t):
+    return u"%sCM" % cm(t.Width / MM)
+
+
+def name_floor(doc, el, t):
+    return u"%sCM" % cm(floor_thickness(el))
+
+
+def name_door(doc, el, t):
+    return u"門%sx%s" % (cm(size_mm(el, SIZE_W)), cm(size_mm(el, SIZE_H)))
+
+
+def name_win(doc, el, t):
+    return u"窗%sx%s" % (cm(size_mm(el, SIZE_W)), cm(size_mm(el, SIZE_H)))
+
+
+def renamed_record(doc, el, detail):
+    x, y, z = location_mm(el)
+    return {"cat": el.Category.Name if el.Category is not None else u"", "id": eid(el),
+            "level": level_name(doc, el), "x": x, "y": y, "z": z,
+            "detail": detail, "expect": RENAMED, "n": 0}
+
+
+def op_rename_type(kind, namer, ok=None):
+    """把一個構件的類型改名（例如「RC 牆 10cm」→「10CM」），所有用這個類型的構件都跟著改。"""
+    def run(doc, rng):
+        all_els = candidates(doc, kind)
+        els = [e for e in all_els if ok is None or ok(e)]
+        if not els:
+            hint = u"（第一個%s的數值參數：%s）" % (CAT_LABEL[kind], param_names(all_els[0])) \
+                if all_els and ok is has_size else u""
+            raise SkipVariant(u"模型中沒有可改名的%s%s" % (CAT_LABEL[kind], hint))
+        el = rng.choice(els)
+        t = doc.GetElement(el.GetTypeId())
+        old = elem_name(t)
+        existing = set(elem_name(x) for x in FilteredElementCollector(doc).OfClass(t.GetType()))
+        new = unique_name(existing, namer(doc, el, t))
+        set_name(t, new)
+        n = len([e for e in FilteredElementCollector(doc).WhereElementIsNotElementType()
+                 if e.GetTypeId() == t.Id and is_compared(e)])
+        return [renamed_record(doc, el, u"%s類型「%s」改名為「%s」（%d 個構件跟著改，尺寸、材質不變）" % (
+            CAT_LABEL[kind], old, new, n))]
+    return run
+
+
+def op_rename_in_place(doc, rng):
+    """手畫的內建族群（造型牆）改名：族群和類型名稱都改成 Revit 預設的「一般模型 1」。"""
+    els = [e for e in FilteredElementCollector(doc).OfClass(FamilyInstance)
+           if is_in_place(e) and is_compared(e) and e.GroupId == ElementId.InvalidElementId]
+    els.sort(key=eid)
+    grc = [e for e in els if u"grc" in family_text(e)]
+    if not (grc or els):
+        raise SkipVariant(u"模型中沒有內建族群")
+    el = rng.choice(grc or els)
+    fam, sym = el.Symbol.Family, el.Symbol
+    old = u"%s / %s" % (fam.Name, elem_name(sym))
+    fams = set(f.Name for f in FilteredElementCollector(doc).OfClass(Family))
+    new = unique_name(fams, u"一般模型 1")
+    set_name(fam, new)
+    set_name(sym, new)
+    return [renamed_record(doc, el, u"內建族群「%s」改名為「%s」（外形、材質不變）" % (old, new))]
+
+
+def first_material_users(doc):
+    """材質 Id → (材質, 把它當作第一個材質的比對構件)；批改工具記錄的就是第一個材質。"""
+    users = {}
+    for e in FilteredElementCollector(doc).WhereElementIsNotElementType():
+        if not is_compared(e):
+            continue
+        ids = list(e.GetMaterialIds(False))
+        if ids:
+            m = doc.GetElement(ids[0])
+            if isinstance(m, Material):
+                users.setdefault(id_int(m.Id), (m, []))[1].append(e)
+    return users
+
+
+def op_rename_material(names, new_base):
+    """材質改名（例如「磚、一般、紅色」→「紅磚」），類別、顏色、透明度、密度都不變。
+    names 依序找：先找名稱完全相同的，再找名稱包含它的。"""
+    def run(doc, rng):
+        users = first_material_users(doc)
+        found = None
+        for w in names:
+            for k in sorted(users):
+                if elem_name(users[k][0]) == w:
+                    found = users[k]
+                    break
+            if found:
+                break
+        if found is None:
+            for w in names:
+                hits = [users[k] for k in sorted(users) if w in elem_name(users[k][0])]
+                if hits:
+                    found = max(hits, key=lambda h: len(h[1]))
+                    break
+        if found is None:
+            raise SkipVariant(u"模型中沒有材質：%s" % u"、".join(names))
+        m, els = found
+        old = elem_name(m)
+        existing = set(elem_name(x) for x in FilteredElementCollector(doc).OfClass(Material))
+        new = unique_name(existing, new_base)
+        set_name(m, new)
+        return [renamed_record(doc, sorted(els, key=eid)[0],
+                               u"材質「%s」改名為「%s」（%d 個構件使用，類別、顏色、密度不變）" % (old, new, len(els)))]
+    return run
+
+
+def op_material_recolor(doc, rng):
+    """反例：材質改名「而且」換了顏色 → 每個使用這個材質的構件都應該判材質不同。
+    挑使用構件最少的材質（避開內建族群用到的，它們的材質是從幾何面收集的）。"""
+    users = first_material_users(doc)
+    in_place = set()
+    for e in FilteredElementCollector(doc).OfClass(FamilyInstance):
+        if is_in_place(e):
+            in_place.update(id_int(i) for i in e.GetMaterialIds(False))
+    choices = sorted((len(v[1]), k) for k, v in users.items()
+                     if k not in in_place and not any(is_in_place(e) for e in v[1]))
+    if not choices:
+        raise SkipVariant(u"找不到可以換顏色的材質")
+    m, els = users[choices[0][1]]
+    old = elem_name(m)
+    c = m.Color
+    new_color = Color(255 - c.Red, 255 - c.Green, 255 - c.Blue) if c is not None and c.IsValid else Color(255, 0, 255)
+    existing = set(elem_name(x) for x in FilteredElementCollector(doc).OfClass(Material))
+    new = unique_name(existing, u"自訂材質")
+    set_name(m, new)
+    m.Color = new_color
+    return [{"cat": els[0].Category.Name if els[0].Category is not None else u"", "id": eid(els[0]),
+             "level": level_name(doc, els[0]), "x": location_mm(els[0])[0], "y": location_mm(els[0])[1],
+             "z": location_mm(els[0])[2],
+             "detail": u"材質「%s」改名為「%s」，顏色也換成 (%d,%d,%d)（%d 個構件使用）" % (
+                 old, new, new_color.Red, new_color.Green, new_color.Blue, len(els)),
+             "expect": u"屬性錯誤 %d（材質顏色不同）" % len(els), "n": len(els)}]
+
+
 
 VARIANTS = [
     (u"00_沒改變", op_nothing),
@@ -1237,6 +1588,33 @@ VARIANTS = [
     (u"62_綜合錯一堆_隨機10個", op_random_combo(10)),
     (u"63_綜合錯一堆A_隨機8個", op_random_combo(8)),
     (u"64_綜合錯一堆B_隨機12個", op_random_combo(12)),
+    # 只改名稱（對照組）：學生自己取類型、材質名稱，尺寸和材質屬性都對 → 應該判 0 個錯誤
+    (u"65_牆類型改名", op_rename_type("wall", name_wall)),
+    (u"66_樓板類型改名", op_rename_type("floor", name_floor, lambda e: floor_thickness(e) is not None)),
+    (u"67_門窗類型改名", op_combo(op_rename_type("door", name_door, has_size),
+                                op_rename_type("win", name_win, has_size))),
+    (u"68_造型牆改名", op_rename_in_place),
+    (u"69_磚材質改名", op_rename_material([u"磚、一般、紅色", u"磚"], u"紅磚")),
+    (u"70_混凝土與玻璃材質改名", op_combo(
+        op_rename_material([u"混凝土 - 現場澆注混凝土", u"混凝土"], u"RC"),
+        op_rename_material([u"Glass", u"玻璃"], u"清玻璃"))),
+    (u"71_全部改名綜合", op_combo(
+        op_rename_type("wall", name_wall),
+        op_rename_type("floor", name_floor, lambda e: floor_thickness(e) is not None),
+        op_rename_type("door", name_door, has_size),
+        op_rename_type("win", name_win, has_size),
+        op_rename_in_place,
+        op_rename_material([u"磚、一般、紅色", u"磚"], u"紅磚"),
+        op_rename_material([u"混凝土 - 現場澆注混凝土", u"混凝土"], u"RC"),
+        op_rename_material([u"Glass", u"玻璃"], u"清玻璃"))),
+    # 反例：材質改名又換顏色 → 不能因為「只是改名」就放過
+    (u"72_材質改名且換顏色", op_material_recolor),
+    # 手畫的造型牆（內建族群）：整片的錯誤。外形畫錯要在 Revit 手動編輯，API 改不了內建族群的草圖
+    (u"73_少一片造型牆", op_delete("grc")),
+    (u"74_造型牆偏移500", op_move("grc", 500, "x")),
+    (u"75_造型牆重複", op_copy("grc", 0, 0)),
+    (u"76_造型牆放錯樓層", op_in_place_down_level),
+    (u"77_造型牆轉90度", op_rotate_in_place(90)),
 ]
 
 

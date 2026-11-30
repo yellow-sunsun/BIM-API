@@ -210,6 +210,10 @@ namespace RevitGradingTool
             }
 
             // 同一個構件「標準有、學生沒有」＋「附近多一個」：其實是放錯位置
+            var stuById = new Dictionary<long, ElementSnapshot>();
+            foreach (var el in filteredStu.Elements)
+                if (!stuById.ContainsKey(el.Id)) stuById[el.Id] = el;
+
             var missingErrors = errors.FindAll(e => e.Type == ErrorType.Missing);
             var extraErrors = errors.FindAll(e => e.Type == ErrorType.Extra);
             var toRemove = new List<CompareError>();
@@ -231,7 +235,8 @@ namespace RevitGradingTool
 
                     if (KeyOf(extra) != KeyOf(missing)) continue;
                     if (toRemove.Contains(extra)) continue;
-                    if (!legacy && (extra.FamilyName != missing.FamilyName || extra.FamilyType != missing.FamilyType))
+                    if (!legacy && !ShapedPair(missing, extra, stdById, stuById) &&
+                        (extra.FamilyName != missing.FamilyName || extra.FamilyType != missing.FamilyType))
                         continue;
 
                     double dist = Math.Sqrt(
@@ -250,10 +255,20 @@ namespace RevitGradingTool
                                    Math.Abs(ddx * ax + ddy * ay) < alen;
                     }
 
-                    if (dist < radius || sameLine)
+                    // 手畫的內建族群外形完全相同：放得再遠（例如放錯樓層）也是同一片，算 1 個位置錯誤
+                    bool sameShape = ShapedPair(missing, extra, stdById, stuById) &&
+                                     SameShape(stdById[missing.StdElementId], stuById[extra.StuElementId]);
+
+                    if (dist < radius || sameLine || sameShape)
                     {
                         toRemove.Add(missing);
                         toRemove.Add(extra);
+                        var shapeErr = ShapeChange(missing, extra, stdById, stuById);
+                        if (shapeErr != null)
+                        {
+                            toAdd.Add(shapeErr);
+                            break;
+                        }
                         toAdd.Add(new CompareError
                         {
                             Type = ErrorType.WrongPosition,
@@ -275,7 +290,8 @@ namespace RevitGradingTool
                             FamilyName = missing.FamilyName,
                             FamilyType = missing.FamilyType,
                             Group = missing.Group,
-                            Detail = $"\u3010{missing.Category}\u3011\u4f4d\u7f6e\u504f\u79fb\uff0c\u61c9\u5728 X={missing.X:F0}, Y={missing.Y:F0}\uff0c\u5b78\u751f\u653e\u5728 X={extra.X:F0}, Y={extra.Y:F0}"
+                            Detail = $"\u3010{missing.Category}\u3011\u4f4d\u7f6e\u504f\u79fb\uff0c\u61c9\u5728 X={missing.X:F0}, Y={missing.Y:F0}\uff0c\u5b78\u751f\u653e\u5728 X={extra.X:F0}, Y={extra.Y:F0}" +
+                                     (Math.Abs(extra.Z - missing.Z) > 100 ? $"\uff1b\u9ad8\u5ea6\u61c9\u70ba Z={missing.Z:F0}\uff0c\u5b78\u751f\u653e\u5728 Z={extra.Z:F0}\uff08\u6a13\u5c64\uff1a{missing.Level}\uff09" : "")
                         });
                         break;
                     }
@@ -284,10 +300,6 @@ namespace RevitGradingTool
 
             foreach (var r in toRemove) errors.Remove(r);
             errors.AddRange(toAdd);
-
-            var stuById = new Dictionary<long, ElementSnapshot>();
-            foreach (var el in filteredStu.Elements)
-                if (!stuById.ContainsKey(el.Id)) stuById[el.Id] = el;
 
             var merged = MergeHostedParts(errors);
             merged = MergeStairRailings(merged, ErrorType.Missing, stdById, filteredStd.Elements);
@@ -824,6 +836,7 @@ namespace RevitGradingTool
                     FamilyName = el.FamilyName,
                     FamilyType = el.FamilyType,
                     Material = el.Material,
+                    MaterialSig = el.MaterialSig,
                     Width = el.Width,
                     Height = el.Height,
                     Depth = el.Depth,
@@ -895,7 +908,10 @@ namespace RevitGradingTool
             double bestDist = double.MaxValue;
             bool bestHostMatch = false;
             string key = KeyOf(target);
-            double tolerance = GetTolerance(key);
+            // 手畫的內建族群不管歸在哪個類別（例如牆），水平方向都用一般模型的容許誤差；
+            // 高度照類別（樓梯平台這類內建樓板會隨扶手、樓梯重新生成小幅上下移動）
+            double zTolerance = GetTolerance(key);
+            double tolerance = HasShape(target) ? INPLACE_TOLERANCE : zTolerance;
 
             for (int i = 0; i < candidates.Count; i++)
             {
@@ -907,7 +923,7 @@ namespace RevitGradingTool
 
                 var c = candidates[i];
                 double zDist = Math.Abs(c.Z - target.Z);
-                if (zDist > tolerance) continue;
+                if (zDist > zTolerance) continue;
 
                 double dist;
                 if (TryAxis(target, out double ux, out double uy, out double len))
@@ -940,6 +956,129 @@ namespace RevitGradingTool
             return bestIdx;
         }
 
+        // 手畫的內建族群（有記錄外框和體積）：配對到的兩個構件外形不同 → 「形狀畫錯」1 個錯誤。
+        // 外形一改，外框中心就會跟著移動，那只是形狀改變的結果，不另算位置偏移；
+        // 只有兩個外框完全沒有重疊時，才在說明裡補上「位置也不同」
+        private CompareError ShapeChange(CompareError missing, CompareError extra,
+            Dictionary<long, ElementSnapshot> stdById, Dictionary<long, ElementSnapshot> stuById)
+        {
+            if (!stdById.TryGetValue(missing.StdElementId, out var std) ||
+                !stuById.TryGetValue(extra.StuElementId, out var stu))
+                return null;
+            if (!HasShape(std) || !HasShape(stu)) return null;
+
+            var msgs = CheckAttributes(std, stu, out var keys);
+            if (!keys.Any(ShapeKeys.IsShapeKey)) return null;
+
+            string detail = $"\u3010{missing.Category}\u3011\u5916\u5f62\u4e0d\u540c\uff1a" + string.Join("\uff1b", msgs);
+            if (!ShapesOverlap(std, stu, missing, extra))
+                detail += $"\uff1b\u4f4d\u7f6e\u4e5f\u4e0d\u540c\uff0c\u61c9\u5728 X={missing.X:F0}, Y={missing.Y:F0}\uff0c\u5b78\u751f\u653e\u5728 X={extra.X:F0}, Y={extra.Y:F0}";
+
+            return new CompareError
+            {
+                Type = ErrorType.WrongAttr,
+                Category = missing.Category,
+                X = missing.X,
+                Y = missing.Y,
+                Z = missing.Z,
+                StudentX = extra.X,
+                StudentY = extra.Y,
+                StudentZ = extra.Z,
+                Level = missing.Level,
+                StdElementId = missing.StdElementId,
+                StuElementId = extra.StuElementId,
+                RawStudentX = extra.RawStudentX,
+                RawStudentY = extra.RawStudentY,
+                RawStudentZ = extra.RawStudentZ,
+                HostId = missing.HostId,
+                CategoryKey = missing.CategoryKey,
+                FamilyName = missing.FamilyName,
+                FamilyType = missing.FamilyType,
+                Group = missing.Group,
+                Detail = detail,
+                DiffKeys = keys
+            };
+        }
+
+        private static bool HasShape(ElementSnapshot e) =>
+            e.Nums != null && e.Nums.ContainsKey(ShapeKeys.Height);
+
+        private static bool HasNum(ElementSnapshot e, string key) => e.Nums != null && e.Nums.ContainsKey(key);
+
+        private static bool ShapedPair(CompareError missing, CompareError extra,
+            Dictionary<long, ElementSnapshot> stdById, Dictionary<long, ElementSnapshot> stuById) =>
+            stdById.TryGetValue(missing.StdElementId, out var a) && stuById.TryGetValue(extra.StuElementId, out var b) &&
+            HasShape(a) && HasShape(b);
+
+        // 名稱不用比對的構件：實際尺寸已經記錄下來，族群、類型名稱只是學生自己取的，
+        // 例如牆類型「RC 牆 12cm」和「12CM」材質、厚度都一樣就算正確。
+        //   牆、樓板：厚度；內建族群：外框和體積；門、窗：寬度和高度（另外都比材質）
+        // 兩邊都有這些尺寸資料才忽略名稱，否則照舊比對名稱，避免尺寸錯了卻判定通過
+        private static bool NameFree(ElementSnapshot std, ElementSnapshot stu)
+        {
+            if (HasShape(std) && HasShape(stu)) return true;
+            string key = KeyOf(std);
+            if (key != KeyOf(stu)) return false;
+            if (key == "OST_Walls" || key == "OST_Floors")
+                return HasNum(std, "\u539a\u5ea6") && HasNum(stu, "\u539a\u5ea6");
+            if (key == "OST_Doors" || key == "OST_Windows")
+                return HasNum(std, "\u5bec\u5ea6") && HasNum(stu, "\u5bec\u5ea6") &&
+                       HasNum(std, "\u9ad8\u5ea6") && HasNum(stu, "\u9ad8\u5ea6");
+            return false;
+        }
+
+        private static string MaterialText(string m) => string.IsNullOrEmpty(m) ? "\u672a\u6307\u5b9a" : m;
+
+        private const double INPLACE_TOLERANCE = 100.0;
+
+        // 內建族群轉了 90 度（或 270 度）：外框長寬互換是旋轉造成的，比對外形時要對調
+        private static bool QuarterTurn(ElementSnapshot a, ElementSnapshot b) =>
+            HasShape(a) && HasShape(b) && Math.Abs(RotationDiff(a, b) - 90.0) < 5.0;
+
+        private static string ShapeKey(string key, bool swapLW) =>
+            !swapLW ? key : key == ShapeKeys.Length ? ShapeKeys.Width : key == ShapeKeys.Width ? ShapeKeys.Length : key;
+
+        // 兩個內建族群外框和體積都相同（誤差內；轉 90 度時長寬對調比）
+        private static bool SameShape(ElementSnapshot a, ElementSnapshot b)
+        {
+            bool swap = QuarterTurn(a, b);
+            foreach (var k in new[] { ShapeKeys.Length, ShapeKeys.Width, ShapeKeys.Height, ShapeKeys.Volume })
+            {
+                if (!a.Nums.TryGetValue(k, out double va) || !b.Nums.TryGetValue(ShapeKey(k, swap), out double vb)) continue;
+                if (Math.Abs(va - vb) > NumTolerance(k, va)) return false;
+            }
+            return true;
+        }
+
+        // 同一種材質：名稱相同，或名稱不同但類別、顏色、透明度、密度都相同（學生只是把材質改名）
+        private static bool SameMaterial(ElementSnapshot std, ElementSnapshot stu) =>
+            (std.Material ?? "") == (stu.Material ?? "") ||
+            (!string.IsNullOrEmpty(std.MaterialSig) && std.MaterialSig == stu.MaterialSig);
+
+        // 材質不同時說明是哪一項屬性不同（兩邊都只有一個材質、且都有屬性資料時）
+        private static string MaterialDiffNote(ElementSnapshot std, ElementSnapshot stu)
+        {
+            if (string.IsNullOrEmpty(std.MaterialSig) || string.IsNullOrEmpty(stu.MaterialSig) ||
+                std.MaterialSig.Contains(";") || stu.MaterialSig.Contains(";"))
+                return "";
+            string[] a = std.MaterialSig.Split('|'), b = stu.MaterialSig.Split('|');
+            if (a.Length != 4 || b.Length != 4) return "";
+            string[] labels = { "\u985e\u5225", "\u984f\u8272", "\u900f\u660e\u5ea6", "\u5bc6\u5ea6" };
+            var diff = new List<string>();
+            for (int i = 0; i < 4; i++)
+                if (a[i] != b[i]) diff.Add(labels[i]);
+            return diff.Count == 0 ? "" : "\uff08" + string.Join("\u3001", diff) + "\u4e0d\u540c\uff09";
+        }
+
+        // 兩個外框是否重疊（座標已做整棟偏移校正）
+        private static bool ShapesOverlap(ElementSnapshot std, ElementSnapshot stu, CompareError missing, CompareError extra)
+        {
+            double N(ElementSnapshot e, string k) => e.Nums.TryGetValue(k, out var v) ? v : 0;
+            return Math.Abs(extra.X - missing.X) < (N(std, ShapeKeys.Length) + N(stu, ShapeKeys.Length)) / 2 &&
+                   Math.Abs(extra.Y - missing.Y) < (N(std, ShapeKeys.Width) + N(stu, ShapeKeys.Width)) / 2 &&
+                   Math.Abs(extra.Z - missing.Z) < (N(std, ShapeKeys.Height) + N(stu, ShapeKeys.Height)) / 2;
+        }
+
         // 比對屬性，回傳每一項差異的說明；keys 是不同的項目名稱（用來判斷是不是「改了類型內容」）
         private List<string> CheckAttributes(ElementSnapshot std, ElementSnapshot stu, out List<string> keys)
         {
@@ -949,23 +1088,29 @@ namespace RevitGradingTool
 
             void Diff(string key, string message) { k.Add(key); errors.Add(message); }
 
-            if (!string.IsNullOrEmpty(std.FamilyName) && !string.IsNullOrEmpty(stu.FamilyName) &&
+            // 尺寸資料齊全的構件不比名稱，改成材質一定要相同（標準沒指定材質、學生指定了也算不同）
+            bool nameFree = NameFree(std, stu);
+
+            if (!nameFree && !string.IsNullOrEmpty(std.FamilyName) && !string.IsNullOrEmpty(stu.FamilyName) &&
                 std.FamilyName != stu.FamilyName)
                 Diff("\u65cf\u7fa4", $"\u65cf\u7fa4\u61c9\u70ba\u300c{std.FamilyName}\u300d\uff0c\u5b78\u751f\u7528\u7684\u662f\u300c{stu.FamilyName}\u300d");
 
-            if (!string.IsNullOrEmpty(std.FamilyType) && std.FamilyType != stu.FamilyType)
+            if (!nameFree && !string.IsNullOrEmpty(std.FamilyType) && std.FamilyType != stu.FamilyType)
                 Diff("\u985e\u578b", $"\u65cf\u7fa4\u985e\u578b\u61c9\u70ba\u300c{std.FamilyType}\u300d\uff0c\u5b78\u751f\u586b\u7684\u662f\u300c{stu.FamilyType}\u300d");
 
-            if (!string.IsNullOrEmpty(std.Material) && std.Material != stu.Material)
-                Diff("\u6750\u8cea", $"\u6750\u8cea\u61c9\u70ba\u300c{std.Material}\u300d\uff0c\u5b78\u751f\u586b\u7684\u662f\u300c{stu.Material}\u300d");
+            // 材質：名稱不同但屬性相同算同一種（改名）；尺寸資料齊全的構件標準沒指定、學生指定了也算不同
+            bool materialDiff = (nameFree || !string.IsNullOrEmpty(std.Material)) && !SameMaterial(std, stu);
+            if (materialDiff)
+                Diff("\u6750\u8cea", $"\u6750\u8cea\u61c9\u70ba\u300c{MaterialText(std.Material)}\u300d\uff0c\u5b78\u751f\u586b\u7684\u662f\u300c{MaterialText(stu.Material)}\u300d" + MaterialDiffNote(std, stu));
 
             // 參數（樓梯級高、級深、階數、牆高、扶手高度…）：兩邊都有的才比
             if (std.Nums != null && stu.Nums != null)
             {
+                bool swapLW = QuarterTurn(std, stu);   // 只算旋轉錯誤，不另算外形不同
                 foreach (var kv in std.Nums)
                 {
-                    if (!stu.Nums.TryGetValue(kv.Key, out double v)) continue;
-                    if (Math.Abs(v - kv.Value) > NumTolerance(kv.Key))
+                    if (!stu.Nums.TryGetValue(ShapeKey(kv.Key, swapLW), out double v)) continue;
+                    if (Math.Abs(v - kv.Value) > NumTolerance(kv.Key, kv.Value))
                         Diff(kv.Key, $"{kv.Key}\u61c9\u70ba {FormatNum(kv.Key, kv.Value)}\uff0c\u5b78\u751f\u7684\u662f {FormatNum(kv.Key, v)}");
                 }
             }
@@ -986,8 +1131,11 @@ namespace RevitGradingTool
         private static bool IsCount(string key) => key.EndsWith("\u6578");
 
         // 參數容許誤差（mm）
-        private static double NumTolerance(string key)
+        private static double NumTolerance(string key, double stdValue = 0)
         {
+            // 內建族群外形：體積差 0.5% 以上（至少 0.001 m3）、外框差 10mm 以上才算畫錯
+            if (key == ShapeKeys.Volume) return Math.Max(0.001, Math.Abs(stdValue) * 0.005);
+            if (ShapeKeys.IsShapeKey(key)) return 10.0;
             if (IsCount(key)) return 0.5;
             if (key == "\u7d1a\u9ad8" || key == "\u7d1a\u6df1" || key == "\u6700\u5927\u7d1a\u9ad8" || key == "\u6700\u5c0f\u7d1a\u6df1") return 2.0;
             if (key.Contains("\u5bec\u5ea6") || key.Contains("\u539a\u5ea6") || key.Contains("\u504f\u79fb")) return 5.0;
@@ -998,6 +1146,7 @@ namespace RevitGradingTool
         private static string FormatNum(string key, double v)
         {
             if (IsCount(key)) return $"{v:F0}";
+            if (key == ShapeKeys.Volume) return $"{v:F3} m\u00b3";
             return Math.Abs(v - Math.Round(v)) < 0.05 ? $"{v:F0} mm" : $"{v:F1} mm";
         }
     }
