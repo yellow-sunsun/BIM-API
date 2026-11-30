@@ -354,6 +354,255 @@ Add-In Manager → 執行 `TaPanelCommand`
 
 只顯示選取樓層錯誤
 
+### 第十六次測試: 偏移校正改用平均座標
+
+- 問題: `CalcOffset` 直接拿第一根柱來算偏移，但如果學生的第一根柱跟標準模型的第一根柱不是同一根（因為建造順序不同），算出來的偏移就會是錯的。
+
+  解決方法：用所有柱的平均座標來算偏移
+
+  修改`ComparisonEngine.cs`
+
+- 問題: 屋頂層會受建模順序影響。因為沒有柱子，程式會走後備邏輯，直接拿兩邊各自的第一個同類別構件來算偏移，但第一根不是同一根也會算錯
+
+  把後備邏輯也改成平均座標：依「柱 → 梁 → 牆 → 樓板」的順序，找第一個兩邊都有的類別，用這個類別所有構件的平均座標算偏移。
+
+- 第二次修改：少一根或多一根柱，整棟被判錯
+
+  修改方法:
+
+<img width="464" alt="image60.png" src="docs/readme/image60.png" />
+
+### 第十七次測試: 合併 BatchExportCommand 和 TaPanelCommand
+
+將 Add-In Manager 的 `BatchExportCommand` 和 `TaPanelCommand` 合併。
+
+開啟 .rvt 後直接讀出構件資料，放在記憶體裡比對，不會寫出任何 JSON 檔。關掉面板之後這些資料就沒了
+
+<img width="554" alt="image61.png" src="docs/readme/image61.png" />
+<img width="262" alt="image62.png" src="docs/readme/image62.png" />
+
+### 第十八次測試: 產生大量錯誤模型
+
+- 安裝 pyRevit（Revit 外掛）
+
+<img width="329" alt="image63.png" src="docs/readme/image63.png" />
+
+- 將路徑加入，產生 BIMGrading
+
+<img width="373" alt="image64.png" src="docs/readme/image64.png" />
+
+爆改所有 bug，然後都忘記 commit
+
+- 選擇樓層範圍時，從 FL1 切回去全部樓層要等很久
+
+  為什麼這麼慢：主要是「配對投票」演算法，每一對柱都要跟所有柱做一次完整比對，柱數一多計算量暴增。選單樓層的構件少，所以還好；「全部樓層」一次比對整棟，大模型就要算好幾分鐘。再加上每次切換樓層，都會把所有學生重新比對一遍。
+
+  解決辦法:
+
+<img width="554" alt="image65.png" src="docs/readme/image65.png" />
+
+- 錯誤說明裡面加上樓層：錯誤在第幾樓
+
+<img width="250" alt="image66.png" src="docs/readme/image66.png" /> <img width="220" alt="image67.png" src="docs/readme/image67.png" />
+
+- 打開直接顯示 3D 圖（原本打開學生會是平面圖）
+- 新增「顯示目前錯誤」和「下一個錯誤 ▶」按鈕，容易找到錯誤地方
+  - 顯示目前錯誤：兩個模型都會在錯誤周圍加一個剖面框（水平 ±4m、上下約一層樓），把該處切開，所以看得到建築內部；同時放大到那裡並選取該構件。如果還沒標色，會先自動開啟學生模型並標色。
+  - 下一個錯誤 ▶：跳到下一個錯誤並放大，到最後一個會再繞回第一個。
+  - 錯誤詳細：目前的錯誤會標成灰底，標題會顯示「共 5 個錯誤目前第 2 個」。點一下某個錯誤可以把它設為目前錯誤，點兩下會直接放大過去。
+
+<img width="220" alt="image67.png" src="docs/readme/image67.png" />
+
+- 鏡頭自動轉向：按「顯示目前錯誤」按鈕時，將鏡頭對準錯誤地方，方便觀察
+
+<img width="554" alt="image68.png" src="docs/readme/image68.png" />
+
+<img width="554" alt="image69.png" src="docs/readme/image69.png" />
+
+- 學生26 整棟模型偏移，在 pyRevit 時出錯
+
+<img width="554" alt="image70.png" src="docs/readme/image70.png" />
+
+  問題一
+
+<img width="479" alt="image71.png" src="docs/readme/image71.png" /> <img width="485" alt="image72.png" src="docs/readme/image72.png" />
+
+  問題二
+
+<img width="554" alt="image73.png" src="docs/readme/image73.png" />
+<img width="503" alt="image74.png" src="docs/readme/image74.png" />
+
+  問題三
+
+<img width="554" alt="image75.png" src="docs/readme/image75.png" />
+<img width="548" alt="image76.png" src="docs/readme/image76.png" />
+
+  問題四
+
+<img width="484" alt="image77.png" src="docs/readme/image77.png" />
+<img width="484" alt="image78.png" src="docs/readme/image78.png" />
+
+<img width="357" alt="image79.png" src="docs/readme/image79.png" />
+
+成功啦!!!
+
+### 第十九次測試: 新增所有元件比對（廁所、樓梯…）
+
+新增 34 種錯誤模型 + 3 個隨機（62-64）
+
+<img width="554" alt="image80.png" src="docs/readme/image80.png" />
+<img width="330" alt="image81.png" src="docs/readme/image81.png" />
+<img width="155" alt="image82.png" src="docs/readme/image82.png" /> <img width="396" alt="image83.png" src="docs/readme/image83.png" />
+
+很重要，改程式判定
+
+<img width="554" alt="image84.png" src="docs/readme/image84.png" />
+<img width="554" alt="image85.png" src="docs/readme/image85.png" />
+
+### 第二十次測試: Debug
+
+1. 學生14 牆壁偏移卻顯示 8 個錯誤
+
+<img width="412" alt="image86.png" src="docs/readme/image86.png" />
+<img width="431" alt="image87.png" src="docs/readme/image87.png" /> <img width="381" alt="image88.png" src="docs/readme/image88.png" />
+<img width="372" alt="image89.png" src="docs/readme/image89.png" /> <img width="554" alt="image90.png" src="docs/readme/image90.png" />
+
+2. 學生26 整棟偏移又錯了
+
+<img width="554" alt="image91.png" src="docs/readme/image91.png" />
+<img width="554" alt="image92.png" src="docs/readme/image92.png" />
+<img width="554" alt="image93.png" src="docs/readme/image93.png" />
+
+新增：「匯出比對資料（JSON，除錯用）」按鈕，方便修改，之後要刪掉這個功能，要記得!!!!!（第28次測試已刪除）
+
+3. 樓層和構件按鈕改為並排，好看
+
+<img width="203" alt="image94.png" src="docs/readme/image94.png" /> <img width="231" alt="image95.png" src="docs/readme/image95.png" />
+
+4. 第一次打開的模型會打開 3 個視窗
+
+<img width="554" alt="image96.png" src="docs/readme/image96.png" />
+
+原因：開完學生模型後，程式要切回標準模型，這時 Revit 有時會再多開一個標準模型的視窗。
+
+修正：切回後，標準模型和學生模型各自只保留一個 3D 視窗，多出來的都關掉，再並排顯示。
+
+5. 學生37，應該只有 1 個錯誤卻顯示 2 個
+
+<img width="446" alt="image97.png" src="docs/readme/image97.png" />
+
+原因：多出來的那個是「欄杆柱」，位置在 (0, 0, 0)。欄杆柱是欄杆的組成零件，不應該拿出來單獨比對；它的位置也讀不對，所以才會變成一個錯誤。
+
+修正：欄杆的組成零件（欄杆柱、頂部扶手、扶手、支撐、端點等）不再單獨比對，只比對整支欄杆。學生37 現在是 1 個錯誤。
+
+6. 還沒標色就按「顯示目前錯誤」，學生視圖一片空白
+
+<img width="554" alt="image98.png" src="docs/readme/image98.png" />
+
+原因：這時程式要先開啟學生模型，再並排視窗，但並排要等這一步執行完才會生效。結果放大視圖時視窗還沒排好，學生視圖就變成空白。
+
+修正：遇到這種情況，先開模型、並排視窗，等並排完成後再自動執行一次放大。
+
+7. 學生40 少一座樓梯卻顯示 7 個錯誤（樓梯 1 個 + 扶手 1 個 + 欄杆柱 5 個）
+
+<img width="412" alt="image99.png" src="docs/readme/image99.png" />
+<img width="554" alt="image100.png" src="docs/readme/image100.png" />
+
+8. 自動驗證，自己找 BUG 很麻煩
+
+之後只要「產生模型 → 匯入」，再跟 AI 說一聲，它就能自己找出判定錯誤的地方並修正，不用再截圖。
+
+<img width="554" alt="image101.png" src="docs/readme/image101.png" />
+<img width="226" alt="image102.png" src="docs/readme/image102.png" />
+
+面板下方會顯示「自動驗證：N 位一致、M 位不一致」。跟 AI 說「匯入好了」，它會直接讀 `測試模型\3 (完整模型)\驗證資料\`，自己找出並修正不一致的學生。
+
+<img width="400" alt="image103.png" src="docs/readme/image103.png" />
+
+<img width="441" alt="image104.png" src="docs/readme/image104.png" />
+
+超好用👍
+
+### 第21次測試: 打亂模型順序測試
+
+<img width="554" alt="image105.png" src="docs/readme/image105.png" />
+
+### 第22次測試: 修改小錯誤
+
+「顯示目前錯誤」時，如果剖面切到元件，會顯示不出顏色
+
+修改：切面也顯示顏色
+
+<img width="554" alt="image106.png" src="docs/readme/image106.png" />
+<img width="554" alt="image107.png" src="docs/readme/image107.png" />
+
+### 第23次測試: 空的方塊跟構件長一樣
+
+目前顏色設定
+
+<img width="554" alt="image108.png" src="docs/readme/image108.png" />
+
+### 第24次測試: 載入相同檔案時間縮短
+
+載入學生檔案很久，要 3'10"，修改完後只需要 0'15"
+
+- 第一次匯入：時間不變（約 3 分鐘），轉換時順便把快照存起來。
+- 之後再匯入同一批：檔案沒變的就跳過開檔，只有被修改過的檔案會重新開檔，例如 pyRevit 重新產生的錯誤模型。
+
+### 第25次測試: 紀錄元件ID
+
+<img width="220" alt="image109.png" src="docs/readme/image109.png" />
+
+### 第26次測試: 檔名自動對齊
+
+<img width="554" alt="image110.png" src="docs/readme/image110.png" />
+
+（學生4 -> 不修改）
+
+<img width="554" alt="image111.png" src="docs/readme/image111.png" />
+
+- 檔名自動對齊
+
+<img width="239" alt="image112.png" src="docs/readme/image112.png" />
+
+### 第27次測試: 名稱不同、材質相同判定正確；造型牆比對
+
+- 名稱不同可以忽略，只要材質一樣就通過，例如：RC 基本牆 12CM -> 12CM
+
+<img width="444" alt="image113.png" src="docs/readme/image113.png" />
+<img width="382" alt="image114.png" src="docs/readme/image114.png" />
+
+- 造型牆
+
+<img width="409" alt="image115.png" src="docs/readme/image115.png" />
+<img width="444" alt="image116.png" src="docs/readme/image116.png" />
+
+手動修改造型牆外型
+
+1. 學生79 修改造型牆斷面形狀
+
+<img width="268" alt="image117.png" src="docs/readme/image117.png" /> <img width="271" alt="image118.png" src="docs/readme/image118.png" />
+<img width="269" alt="image119.png" src="docs/readme/image119.png" /> <img width="263" alt="image120.png" src="docs/readme/image120.png" />
+
+2. 學生80 修改造型牆路徑
+
+<img width="273" alt="image121.png" src="docs/readme/image121.png" /> <img width="256" alt="image122.png" src="docs/readme/image122.png" />
+
+### 第28次測試: 介面調整
+
+1. 「匯出比對資料」按鈕刪除
+
+<img width="245" alt="image123.png" src="docs/readme/image123.png" /> <img width="290" alt="image124.png" src="docs/readme/image124.png" />
+
+2. 構件類別按照 Revit 的類別分類（建築、結構、機械、電氣、配管、基礎結構）
+
+<img width="212" alt="image125.png" src="docs/readme/image125.png" />
+
+<img width="159" alt="image126.png" src="docs/readme/image126.png" /> ➡️ <img width="160" alt="image127.png" src="docs/readme/image127.png" />
+
+### 第29次測試:
+
+評分系統（Excel）？（規劃中）
 
 ---
 
@@ -361,11 +610,18 @@ Add-In Manager → 執行 `TaPanelCommand`
 
 | 檔案 | 說明 |
 |---|---|
-| `Class1.cs` | 模型解析器，讀取六類構件並序列化為 JSON |
-| `ComparisonEngine.cs` | 空間模糊匹配比對引擎 |
-| `CompareCommand.cs` | 比對兩份 JSON 快照的 Revit 指令 |
-| `TaPanel.cs` | 助教側邊欄 UI |
-| `TaPanelCommand.cs` | 開啟助教面板的 Revit 指令 |
-| `HighlightManager.cs` | 在 Revit 模型上執行三色標色 |
-| `HighlightEvent.cs` | Revit ExternalEvent 包裝器 |
-| `ExcelExporter.cs` | 匯出 CSV 錯誤報告 |
+| `RevitGradingTool/Class1.cs` | 模型解析器：讀取所有比對的構件（位置、類型、材質、尺寸、內建族群外形）轉成快照 |
+| `RevitGradingTool/Snapshot.cs` | 快照資料結構（不引用 Revit API，驗證工具也能用） |
+| `RevitGradingTool/SnapshotCache.cs` | 快照快取：檔案沒變就不重新開檔，加速匯入 |
+| `RevitGradingTool/ComparisonEngine.cs` | 比對引擎：空間配對、偏移校正、錯誤合併、屬性與外形比對 |
+| `RevitGradingTool/AutoImportEvent.cs` | 在 Revit 主執行緒開啟標準與學生模型、解析並比對 |
+| `RevitGradingTool/TaPanel.cs` | 助教側邊欄 UI（學生清單、樓層與構件類別篩選、錯誤詳細） |
+| `RevitGradingTool/TaPanelCommand.cs` | 開啟助教面板的 Revit 指令 |
+| `RevitGradingTool/HighlightManager.cs` | 在 Revit 模型上標色錯誤 |
+| `RevitGradingTool/HighlightEvent.cs` | 標色、開啟學生模型、並排視窗、跳到錯誤的 ExternalEvent |
+| `RevitGradingTool/ExcelExporter.cs` | 匯出 CSV 錯誤報告 |
+| `RevitGradingTool/Validation.cs` | 測試模型自動驗證：對照答案表，存下「驗證資料」快照 |
+| `RevitGradingTool/BatchExportCommand.cs` | 批次把 .rvt 匯出成 JSON 快照 |
+| `RevitGradingTool/CompareCommand.cs` | 比對兩份 JSON 快照的 Revit 指令 |
+| `pyRevit/BIMGrading.extension/.../GenErrorModels.pushbutton/script.py` | pyRevit 錯誤模型產生器：從標準模型產生測試學生與答案表 |
+| `tools/GradingValidator` | 離線驗證工具：用「驗證資料」快照重跑比對，找出判定錯誤 |
