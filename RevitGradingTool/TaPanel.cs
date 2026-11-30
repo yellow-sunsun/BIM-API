@@ -249,16 +249,6 @@ namespace RevitGradingTool
             };
             exportBtn.Click += (s, e) => ExportRequested?.Invoke(this, e);
 
-            // 除錯用：把標準模型與目前學生的快照存成 JSON，可以拿去離線分析比對結果
-            var dumpBtn = new Button
-            {
-                Text = "\u532f\u51fa\u6bd4\u5c0d\u8cc7\u6599\uff08JSON\uff0c\u9664\u932f\u7528\uff09",
-                Dock = DockStyle.Top,
-                Height = 28,
-                BackColor = System.Drawing.Color.Gainsboro
-            };
-            dumpBtn.Click += (s, e) => DumpSnapshots();
-
             var clearBtn = new Button
             {
                 Text = "\u6e05\u9664\u6a19\u8272",
@@ -270,7 +260,6 @@ namespace RevitGradingTool
 
             this.Controls.Add(errorDetailBox);
             this.Controls.Add(detailLabel);
-            this.Controls.Add(dumpBtn);
             this.Controls.Add(exportBtn);
             this.Controls.Add(clearBtn);
             this.Controls.Add(navPanel);
@@ -473,7 +462,7 @@ namespace RevitGradingTool
                     Students[i].ErrorsByFloor[floor] = errors;
                 }
                 if (group != ComparisonEngine.ALL_GROUPS)
-                    errors = errors.FindAll(e => e.Group == group);
+                    errors = errors.FindAll(e => ComparisonEngine.InGroup(e, group));
                 Students[i].Errors = errors;
 
                 studentListBox.Items.Add(new StudentRow(Students[i].Name, $"\u932f\u8aa4\uff1a{errors.Count} \u500b"));
@@ -569,30 +558,6 @@ namespace RevitGradingTool
             if (currentErrorIndex < 0 || currentErrorIndex >= SelectedStudent.Errors.Count) currentErrorIndex = 0;
             MarkCurrentError();
             FocusRequested?.Invoke(SelectedStudent, currentErrorIndex);
-        }
-
-        private void DumpSnapshots()
-        {
-            if (StandardSnapshot == null || SelectedStudent?.Snapshot == null)
-            {
-                MessageBox.Show(this, "\u8acb\u5148\u8f09\u5165\u6a21\u578b\u4e26\u9ede\u9078\u4e00\u4f4d\u5b78\u751f", "\u532f\u51fa\u6bd4\u5c0d\u8cc7\u6599");
-                return;
-            }
-            var dlg = new FolderBrowserDialog { Description = "\u9078\u64c7\u5b58\u653e\u6bd4\u5c0d\u8cc7\u6599\u7684\u8cc7\u6599\u593e" };
-            if (dlg.ShowDialog(this) != DialogResult.OK) return;
-
-            string Save(string name, ModelSnapshot snap)
-            {
-                foreach (var c in System.IO.Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
-                string path = System.IO.Path.Combine(dlg.SelectedPath, name + "_snapshot.json");
-                System.IO.File.WriteAllText(path,
-                    Newtonsoft.Json.JsonConvert.SerializeObject(snap, Newtonsoft.Json.Formatting.Indented));
-                return path;
-            }
-
-            string p1 = Save(StandardSnapshot.ModelName ?? "\u6a19\u6e96\u6a21\u578b", StandardSnapshot);
-            string p2 = Save(SelectedStudent.Name, SelectedStudent.Snapshot);
-            MessageBox.Show(this, $"\u5df2\u532f\u51fa\uff1a\n{p1}\n{p2}", "\u532f\u51fa\u6bd4\u5c0d\u8cc7\u6599");
         }
 
         private void HighlightBtn_Click(object sender, EventArgs e)

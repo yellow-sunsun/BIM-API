@@ -50,7 +50,7 @@ namespace RevitGradingTool
     {
         public const string ALL_FLOORS = "\u5168\u90e8\u6a13\u5c64";
         public const string ALL_GROUPS = "\u5168\u90e8\u985e\u5225";
-        public static readonly string[] Groups = { "\u7d50\u69cb", "\u5efa\u7bc9", "\u6a13\u68af\u6276\u624b", "\u8a2d\u5099\u5bb6\u5177", "\u6a5f\u96fb\u7ba1\u7dda", "\u5176\u4ed6" };
+        public static readonly string[] Groups = { "\u5efa\u7bc9", "\u7d50\u69cb", "\u6a5f\u68b0", "\u96fb\u6c23", "\u914d\u7ba1", "\u57fa\u790e\u7d50\u69cb" };
 
         private class XYZOffset
         {
@@ -612,33 +612,49 @@ namespace RevitGradingTool
 
         private static bool IsLegacy(string key) => LegacyKeys.Contains(key ?? "");
 
-        // 類別分組（面板的「構件類別」篩選）
-        public static string GroupOf(string key)
+        // 構件類別篩選，依照 Revit「篩選清單」的專業分類（建築、結構、機械、電氣、配管、基礎結構）。
+        // 跟 Revit 一樣，一個類別可以同時屬於好幾個專業（例如牆、樓板是建築也是結構）。
+        // Revit API 讀不到這份分類，所以寫在這裡；沒列到的類別歸在建築。
+        private const string ARCH = "\u5efa\u7bc9", STRU = "\u7d50\u69cb", MECH = "\u6a5f\u68b0",
+            ELEC = "\u96fb\u6c23", PIPE = "\u914d\u7ba1", INFRA = "\u57fa\u790e\u7d50\u69cb";
+
+        public static string[] DisciplinesOf(string key)
         {
             switch (key ?? "")
             {
+                case "OST_Walls": case "OST_Floors": case "OST_ShaftOpening":
+                case "\u7246": case "\u6a13\u677f":
+                    return new[] { ARCH, STRU };
                 case "OST_StructuralColumns": case "OST_StructuralFraming": case "OST_StructuralFoundation":
                 case "\u7d50\u69cb\u67f1": case "\u7d50\u69cb\u69cb\u67b6":
-                    return "\u7d50\u69cb";
-                case "OST_Walls": case "OST_Floors": case "OST_Doors": case "OST_Windows": case "OST_Roofs":
-                case "OST_Ceilings": case "OST_Ramps": case "OST_ShaftOpening": case "OST_Toposolid":
-                case "OST_Topography": case "OST_CurtaSystem": case "OST_Columns":
-                case "\u7246": case "\u6a13\u677f": case "\u9580": case "\u7a97":
-                    return "\u5efa\u7bc9";
-                case "OST_Stairs": case "OST_StairsRailing":
-                    return "\u6a13\u68af\u6276\u624b";
-                case "OST_PlumbingFixtures": case "OST_Furniture": case "OST_FurnitureSystems":
-                case "OST_SpecialityEquipment": case "OST_GenericModel": case "OST_Casework":
-                case "OST_LightingFixtures": case "OST_ElectricalFixtures": case "OST_ElectricalEquipment":
-                case "OST_MechanicalEquipment": case "OST_Planting": case "OST_Entourage": case "OST_Parking":
-                    return "\u8a2d\u5099\u5bb6\u5177";
-                case "OST_PipeCurves": case "OST_DuctCurves": case "OST_Conduit": case "OST_CableTray":
-                case "OST_FlexPipeCurves": case "OST_FlexDuctCurves":
-                    return "\u6a5f\u96fb\u7ba1\u7dda";
-                default:
-                    return "\u5176\u4ed6";
+                    return new[] { STRU };
+                case "OST_GenericModel":
+                    return new[] { ARCH, STRU, MECH, ELEC, PIPE };
+                case "OST_PlumbingFixtures":
+                    return new[] { ARCH, PIPE };
+                case "OST_MechanicalEquipment":
+                    return new[] { MECH, PIPE };
+                case "OST_LightingFixtures":
+                    return new[] { ARCH, ELEC };
+                case "OST_ElectricalEquipment": case "OST_ElectricalFixtures": case "OST_Conduit": case "OST_CableTray":
+                    return new[] { ELEC };
+                case "OST_DuctCurves": case "OST_FlexDuctCurves":
+                    return new[] { MECH };
+                case "OST_PipeCurves": case "OST_FlexPipeCurves":
+                    return new[] { PIPE };
+                case "OST_Toposolid": case "OST_Topography":
+                    return new[] { ARCH, INFRA };
+                default:   // 門、窗、屋頂、天花板、坡道、樓梯、欄杆扶手、帷幕、家具、櫥櫃、特製設備…
+                    return new[] { ARCH };
             }
         }
+
+        // 錯誤的「分組」欄位（Excel 報告也用）：所屬專業用「、」連接
+        public static string GroupOf(string key) => string.Join("\u3001", DisciplinesOf(key));
+
+        // 錯誤是否屬於面板選的專業
+        public static bool InGroup(CompareError e, string group) =>
+            group == ALL_GROUPS || (e.Group ?? "").Split('\u3001').Contains(group);
 
         // 旋轉角差（0~180°）。線型構件（牆、梁、管線）從哪一端開始畫都一樣，只比到 90°
         private static double RotationDiff(ElementSnapshot a, ElementSnapshot b)
