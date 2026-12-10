@@ -2,6 +2,25 @@
 
 Revit 插件，讓助教自動比對學生模型與標準模型的差異，並在 Revit 中即時標色錯誤位置。
 
+## 安裝與使用
+
+**批改外掛（Revit 2024）**
+
+1. 關掉 Revit，用 Visual Studio 建置 `RevitGradingTool`（Debug）
+2. 雙擊專案根目錄的 `安裝到Revit2024.bat`（裝給目前的使用者，不需要系統管理員）
+3. 開啟 Revit 2024，第一次跳出「未簽署的增益集」選「永遠載入」
+4. 上方「BIM 批改」分頁 →「開啟批改面板」
+
+之後修改程式：先關 Revit 再重新建置即可，不用重裝。
+
+**錯誤模型產生器（pyRevit）**
+
+1. 安裝 pyRevit（GitHub：pyrevitlabs/pyRevit → Releases → `pyRevit_版本_signed.exe`）
+2. Revit 的 pyRevit 分頁 → Settings → Custom Extension Directories 加入 `BIM-API\pyRevit` → Save Settings and Reload
+3. 上方「BIMGrading」分頁 → TestTools →「產生錯誤模型」
+
+**助教的設定與紀錄**：都在 `文件\BIM批改系統\`（`評分標準.json`、`載入時間紀錄.csv`）
+
 ---
 
 ## 開發紀錄
@@ -600,9 +619,54 @@ Add-In Manager → 執行 `TaPanelCommand`
 
 <img width="159" alt="image126.png" src="docs/readme/image126.png" /> ➡️ <img width="160" alt="image127.png" src="docs/readme/image127.png" />
 
-### 第29次測試:
+### 第29次測試: Excel 報告、自動評分、抄襲檢查、功能區按鈕
 
-評分系統（Excel）？（規劃中）
+1. 功能區按鈕
+
+- Revit 上方新增「BIM 批改」分頁，按「開啟批改面板」就能開，不用再從 Add-In Manager 開
+- 面板已經開著時再按一次，只會把面板帶到最前面
+- 新增 `安裝到Revit2024.bat`：自動填好 DLL 路徑、裝到 Revit 2024
+
+2. 面板操作
+
+- 關閉面板時自動清除標色、關閉學生模型（避免助教存檔時把標色存進標準模型）
+- 新增「並排檢視（不標色）」：標準模型和學生模型左右並排但不上色
+- 同一位學生切換「標色／不標色」時，不重新開檔，畫面維持在原本的位置與視角
+- 「清除標色」改名為「清除」
+- 錯誤詳細多一行吐槽文案
+
+3. Excel 報告（.xlsx）
+
+- 「匯出 Excel 報告」：全班總覽一份＋每位學生各一份
+- 全班總覽的工作表：全班總覽、全部錯誤、疑似抄襲、載入時間、評分標準、說明
+- 每個錯誤附一句吐槽文案，例如「【結構柱】高了約 500 mm，是踩到增高墊了嗎？」
+- 自己寫 xlsx 格式，不用另外裝套件（避免 ClosedXML 在 Revit 裡 DLL 衝突）
+
+4. 自動評分
+
+- 百分制（1～100）或等第制（A+～F）
+- 「評分標準設定」按鈕：助教可以改每種錯誤扣幾分、各類別權重、每種錯誤最多扣幾分、等第門檻
+- 預設：缺少 -5、多餘 -3、屬性錯誤／旋轉錯誤／位置偏移 -2
+- 設定存在 `文件\BIM批改系統\評分標準.json`
+- 學生清單、Excel 報告都會顯示成績
+
+5. 抄襲檢查（「抄襲檢查」按鈕＋Excel「疑似抄襲」頁）
+
+- 相同構件：比對構件的 UniqueId（Revit 建立構件時就固定的身分證），抓「拿別人的檔案修改」
+- 共同錯誤：比對兩人犯的錯是否一模一樣（同一個構件、同樣的錯法），抓「複製貼上到新檔」（UniqueId 會換掉，但錯誤不會變）
+- 同一種錯法只算 1 種；超過兩成學生都犯的錯視為常見錯誤，不算
+- 模擬測試：80 份測試模型沒有誤判；複製貼上的抄襲 100% 抓到，修掉三分之一再加自己的錯也有 78%
+
+6. 載入時間紀錄（量化報告用）
+
+- 每次匯入都記錄標準模型、每位學生的開檔、解析時間，以及比對、驗證時間
+- 累積在 `文件\BIM批改系統\載入時間紀錄.csv`，Excel 報告也有「載入時間」頁
+
+7. pyRevit 產生器：新增「重建全部構件」選項（測試中）
+
+- 改完錯誤後，把所有構件複製到原位、刪掉原本的，UniqueId 全部換新，模擬學生自己從頭建模
+- 重建後自動核對位置、類型、角度、外框，對不上就取消重建，並輸出「重建核對.csv」
+- 錯誤的亂數種子不變：重建版和不重建版的錯誤一樣，可以拿來測試「共同錯誤」抄襲檢查
 
 ---
 
@@ -611,17 +675,26 @@ Add-In Manager → 執行 `TaPanelCommand`
 | 檔案 | 說明 |
 |---|---|
 | `RevitGradingTool/Class1.cs` | 模型解析器：讀取所有比對的構件（位置、類型、材質、尺寸、內建族群外形）轉成快照 |
-| `RevitGradingTool/Snapshot.cs` | 快照資料結構（不引用 Revit API，驗證工具也能用） |
+| `RevitGradingTool/Snapshot.cs` | 快照資料結構（含 UniqueId；不引用 Revit API，驗證工具也能用） |
 | `RevitGradingTool/SnapshotCache.cs` | 快照快取：檔案沒變就不重新開檔，加速匯入 |
 | `RevitGradingTool/ComparisonEngine.cs` | 比對引擎：空間配對、偏移校正、錯誤合併、屬性與外形比對 |
 | `RevitGradingTool/AutoImportEvent.cs` | 在 Revit 主執行緒開啟標準與學生模型、解析並比對 |
-| `RevitGradingTool/TaPanel.cs` | 助教側邊欄 UI（學生清單、樓層與構件類別篩選、錯誤詳細） |
-| `RevitGradingTool/TaPanelCommand.cs` | 開啟助教面板的 Revit 指令 |
+| `RevitGradingTool/App.cs` | Revit 啟動時建立「BIM 批改」功能區分頁與按鈕 |
+| `RevitGradingTool/TaPanel.cs` | 助教側邊欄 UI（學生清單、樓層與構件類別篩選、錯誤詳細、成績、抄襲檢查、評分標準設定） |
+| `RevitGradingTool/TaPanelCommand.cs` | 開啟助教面板的 Revit 指令（功能區按鈕）、匯出 Excel |
 | `RevitGradingTool/HighlightManager.cs` | 在 Revit 模型上標色錯誤 |
-| `RevitGradingTool/HighlightEvent.cs` | 標色、開啟學生模型、並排視窗、跳到錯誤的 ExternalEvent |
-| `RevitGradingTool/ExcelExporter.cs` | 匯出 CSV 錯誤報告 |
+| `RevitGradingTool/HighlightEvent.cs` | 標色、並排檢視（不標色）、開啟學生模型、跳到錯誤、關閉面板時清除的 ExternalEvent |
+| `RevitGradingTool/ExcelExporter.cs` | 匯出 Excel 報告（全班總覽＋每位學生一份：成績、吐槽文案、抄襲、載入時間） |
+| `RevitGradingTool/XlsxWriter.cs` | 不靠外部套件寫出 .xlsx |
+| `RevitGradingTool/ErrorRoast.cs` | 錯誤的吐槽文案 |
+| `RevitGradingTool/GradingScheme.cs` | 評分標準與計分（百分制／等第制） |
+| `RevitGradingTool/GradingSchemeStore.cs` | 評分標準存檔與讀檔（`文件\BIM批改系統\評分標準.json`） |
+| `RevitGradingTool/PlagiarismChecker.cs` | 抄襲檢查：相同構件（UniqueId）＋共同錯誤 |
+| `RevitGradingTool/ImportTiming.cs` | 載入時間紀錄（`文件\BIM批改系統\載入時間紀錄.csv`） |
 | `RevitGradingTool/Validation.cs` | 測試模型自動驗證：對照答案表，存下「驗證資料」快照 |
 | `RevitGradingTool/BatchExportCommand.cs` | 批次把 .rvt 匯出成 JSON 快照 |
 | `RevitGradingTool/CompareCommand.cs` | 比對兩份 JSON 快照的 Revit 指令 |
-| `pyRevit/BIMGrading.extension/.../GenErrorModels.pushbutton/script.py` | pyRevit 錯誤模型產生器：從標準模型產生測試學生與答案表 |
+| `RevitGradingTool/RevitGradingTool.addin` | Revit 外掛設定檔（安裝用範本） |
+| `安裝到Revit2024.bat` | 一鍵把外掛安裝到 Revit 2024 |
+| `pyRevit/BIMGrading.extension/.../GenErrorModels.pushbutton/script.py` | pyRevit 錯誤模型產生器：從標準模型產生測試學生與答案表（可選「重建全部構件」） |
 | `tools/GradingValidator` | 離線驗證工具：用「驗證資料」快照重跑比對，找出判定錯誤 |

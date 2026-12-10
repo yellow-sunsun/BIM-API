@@ -7,6 +7,7 @@ namespace RevitGradingTool
     public class ElementSnapshot
     {
         public long Id { get; set; }
+        public string UniqueId { get; set; }      // Revit 構件建立時就固定的身分證，抄襲檢查用（舊快照沒有）
         public string Category { get; set; }      // 類別名稱（依 Revit 介面語言，例如「衛工裝置」）
         public string CategoryKey { get; set; }   // 類別代碼（例如 OST_PlumbingFixtures），不受介面語言影響，用來分組
         public double X { get; set; }

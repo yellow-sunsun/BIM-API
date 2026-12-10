@@ -1,11 +1,21 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Revit 啟動時載入 BIM 批改系統，並在功能區建立「BIM 批改」分頁。
+  使用方式：
+    1. 在 Visual Studio 建置專案（Debug）
+    2. 雙擊專案根目錄的「安裝到Revit2024.bat」（會自動填好 DLL 路徑、裝到目前使用者的 Revit 2024）
+       或手動把這個檔案複製到 C:\ProgramData\Autodesk\Revit\Addins\2024\
+    3. 重新開啟 Revit 2024
+  Assembly 要填這台電腦上 RevitGradingTool.dll 的實際路徑；換電腦時記得修改。
+  開發期間如果還用 Add-In Manager 測試，請先不要放這個檔案，避免同一個 DLL 載入兩次。
+-->
 <RevitAddIns>
-	<AddIn Type="Command">
-		<Name>BIM???t??</Name>
-		<Assembly>D:\bim API\?M??\BIM-API\RevitGradingTool\bin\Debug\RevitGradingTool.dll</Assembly>
-		<FullClassName>RevitGradingTool.HelloRevit</FullClassName>
-		<ClientId>a1b2c3d4-e5f6-7890-abcd-ef1234567890</ClientId>
-		<VendorId>NTUST</VendorId>
-		<VendorDescription>?x??jBIM??</VendorDescription>
-	</AddIn>
+  <AddIn Type="Application">
+    <Name>BIM 作業批改系統</Name>
+    <Assembly>C:\Users\User\BIM-API\RevitGradingTool\bin\Debug\RevitGradingTool.dll</Assembly>
+    <FullClassName>RevitGradingTool.App</FullClassName>
+    <ClientId>b817ce1b-98d2-42d9-893d-8017dc2fdc9f</ClientId>
+    <VendorId>NTUST</VendorId>
+    <VendorDescription>NTUST BIM 課程</VendorDescription>
+  </AddIn>
 </RevitAddIns>

@@ -116,10 +116,38 @@ namespace RevitGradingTool
             _errorElements.Clear();
         }
 
+        // 只取消顏色與標記，不動剖面框和視角：重新標色、「並排檢視（不標色）」時畫面維持在原本的位置
+        // （要連剖面框、視角一起還原請用 ClearAll）
+        public void ClearColorsOnly()
+        {
+            using (var tx = new Transaction(_doc, "\u53d6\u6d88\u6a19\u8272"))
+            {
+                tx.Start();
+
+                foreach (var id in _highlightedIds)
+                {
+                    if (_doc.GetElement(id) != null)
+                        _view.SetElementOverrides(id, new OverrideGraphicSettings());
+                }
+
+                foreach (var id in _markerIds)
+                {
+                    if (_doc.GetElement(id) != null)
+                        _doc.Delete(id);
+                }
+
+                tx.Commit();
+            }
+
+            _highlightedIds.Clear();
+            _markerIds.Clear();
+            _errorElements.Clear();
+        }
+
         // 標準模型標色（用標準座標）
         public void Highlight(List<CompareError> errors, ModelSnapshot standard)
         {
-            ClearAll();
+            ClearColorsOnly();
 
             using (var tx = new Transaction(_doc, "\u6a19\u8272\u5b78\u751f\u932f\u8aa4"))
             {
@@ -140,7 +168,7 @@ namespace RevitGradingTool
         // 學生模型標色（用學生模型的原始座標，避免整棟偏移時標錯位置）
         public void HighlightStudent(List<CompareError> errors)
         {
-            ClearAll();
+            ClearColorsOnly();
 
             using (var tx = new Transaction(_doc, "\u6a19\u8272\u5b78\u751f\u932f\u8aa4"))
             {

@@ -426,3 +426,9 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+測試模型/3 (完整模型)/驗證資料/B11105055 XXX 平台厚度錯_類型改了沒改名_snapshot.json
+測試模型/3 (完整模型)/驗證資料/B11105054 XXX 樓梯方向轉錯90度_snapshot.json
+測試模型/3 (完整模型)/驗證資料/B11105053 XXX 梯段寬度不足_snapshot.json
+測試模型/3 (完整模型)/驗證資料/B11105052 XXX 梯段豎板起訖設定錯_snapshot.json
+測試模型/3 (完整模型)/驗證資料/B11105051 XXX 級深錯_snapshot.json
+測試模型/3 (完整模型)/驗證資料/B11105050 XXX 階數錯_樓梯未完成_snapshot.json

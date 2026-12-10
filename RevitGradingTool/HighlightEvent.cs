@@ -11,7 +11,9 @@ namespace RevitGradingTool
     public enum HighlightMode
     {
         Highlight,   // 標色：開啟學生模型、兩邊都標色並排
-        Focus        // 放大到某一個錯誤
+        Focus,        // 放大到某一個錯誤
+        ClearSilently, // 關閉面板時：清除標色、關閉學生模型，不跳任何訊息
+        SideBySide     // 只把標準模型和學生模型並排、不標色（並排檢視按鈕）
     }
 
     public class HighlightEvent : IExternalEventHandler
@@ -31,10 +33,18 @@ namespace RevitGradingTool
 
         public void Execute(UIApplication app)
         {
+            if (Mode == HighlightMode.ClearSilently)
+            {
+                DoClearSilently(app);
+                return;
+            }
+
             try
             {
                 if (Mode == HighlightMode.Focus)
                     DoFocus(app);
+                else if (Mode == HighlightMode.SideBySide)
+                    DoHighlight(app, false);
                 else
                     DoHighlight(app);
             }
@@ -44,7 +54,42 @@ namespace RevitGradingTool
             }
         }
 
-        private void DoHighlight(UIApplication app)
+        // 關閉批改面板時執行：清掉標準模型上的標色與標記、關閉學生模型。
+        // 不跳任何訊息；使用者已經自己關掉文件時直接略過，避免助教存檔時把標色存進標準模型。
+        private void DoClearSilently(UIApplication app)
+        {
+            _focusDeferred = false;
+            try { StopCleanup(app, "\u9762\u677f\u95dc\u9589"); } catch { }
+
+            try
+            {
+                if (_standardManager != null && _standardDoc != null && _standardDoc.IsValidObject)
+                    _standardManager.ClearAll();
+            }
+            catch { }
+
+            try
+            {
+                if (_studentDoc != null && _studentDoc.IsValidObject &&
+                    (_standardDoc == null || !_standardDoc.IsValidObject || _studentDoc.PathName != _standardDoc.PathName))
+                {
+                    // 作用中的文件不能直接關閉，先切回標準模型
+                    var active = app.ActiveUIDocument;
+                    if (active != null && active.Document.Equals(_studentDoc) &&
+                        _standardDoc != null && _standardDoc.IsValidObject)
+                        app.OpenAndActivateDocument(_standardDoc.PathName);
+                    _studentDoc.Close(false);
+                }
+            }
+            catch { }
+
+            _studentDoc = null;
+            _studentManager = null;
+            _shownErrors = null;
+        }
+
+        // colorize = false：只開啟學生模型、左右並排，不標色（「並排檢視」按鈕）
+        private void DoHighlight(UIApplication app, bool colorize = true)
         {
             ResetLog();
             LogWindows(app, "\u958b\u59cb\u6a19\u8272\u524d");
@@ -54,6 +99,25 @@ namespace RevitGradingTool
             var standardDoc = (_standardDoc != null && _standardDoc.IsValidObject &&
                                _studentDoc != null && _studentDoc.IsValidObject && active.Equals(_studentDoc))
                 ? _standardDoc : active;
+
+            // 同一位學生的模型已經並排開著：只切換顏色（標色 / 不標色），
+            // 不重新開檔、不縮放、不重新並排，兩個模型都維持在目前的位置與視角
+            if (IsSameStudentOpen())
+            {
+                _standardManager.ClearColorsOnly();
+                _studentManager.ClearColorsOnly();
+                if (colorize && Errors != null && Errors.Count > 0)
+                {
+                    _studentManager.HighlightStudent(Errors);
+                    _standardManager.Highlight(Errors, Standard);
+                    _shownErrors = Errors;
+                }
+                else
+                {
+                    _shownErrors = null;
+                }
+                return;
+            }
 
             if (_standardManager != null && _standardDoc != null && _standardDoc.IsValidObject)
                 _standardManager.ClearAll();
@@ -76,7 +140,9 @@ namespace RevitGradingTool
             }
             _shownErrors = null;
 
-            if (Errors == null || Errors.Count == 0)
+            if (colorize && (Errors == null || Errors.Count == 0))
+                return;
+            if (!colorize && string.IsNullOrEmpty(StudentRvtPath))
                 return;
 
             // 標準模型切到 3D 視圖
@@ -86,12 +152,12 @@ namespace RevitGradingTool
             _standardDoc = standardDoc;
             _standardManager = new HighlightManager(standardDoc, stdView);
             stdUi.GetOpenUIViews().FirstOrDefault(v => v.ViewId == stdView.Id)?.ZoomToFit();
-            _shownErrors = Errors;
+            _shownErrors = colorize ? Errors : null;
 
             // 標準模型的標色放到學生模型開啟之後：學生多畫的構件，要從學生模型讀出它的形狀，才能在標準模型放同樣形狀的標記
             if (string.IsNullOrEmpty(StudentRvtPath))
             {
-                _standardManager.Highlight(Errors, Standard);
+                if (colorize) _standardManager.Highlight(Errors, Standard);
                 return;
             }
 
@@ -102,7 +168,7 @@ namespace RevitGradingTool
 
                 if (_studentDoc == null)
                 {
-                    _standardManager.Highlight(Errors, Standard);
+                    if (colorize) _standardManager.Highlight(Errors, Standard);
                     TaskDialog.Show("\u932f\u8aa4", $"\u7121\u6cd5\u958b\u555f\uff1a{StudentRvtPath}");
                     return;
                 }
@@ -115,12 +181,12 @@ namespace RevitGradingTool
                 // 兩邊互相知道對方：缺少 / 多餘的構件從另一個模型讀取實際形狀來做標記
                 _studentManager.OtherDoc = standardDoc;
                 _standardManager.OtherDoc = _studentDoc;
-                _studentManager.HighlightStudent(Errors);
+                if (colorize) _studentManager.HighlightStudent(Errors);
 
                 // 切換回標準模型讓它在左邊。Revit 切回時有時會再開一個標準模型的視窗，
                 // 只留下標準模型的 3D 視窗，並排後才會剛好是「標準 3D＋學生 3D」兩個
                 var stdUiBack = app.OpenAndActivateDocument(standardDoc.PathName);
-                _standardManager.Highlight(Errors, Standard);
+                if (colorize) _standardManager.Highlight(Errors, Standard);
                 LogWindows(app, "\u5207\u56de\u6a19\u6e96\u6a21\u578b\u5f8c\uff08API \u57f7\u884c\u4e2d\uff09");
                 KeepSingleWindow(stdUiBack, stdView);
                 KeepSingleWindow(new UIDocument(_studentDoc), stuView);
@@ -138,6 +204,30 @@ namespace RevitGradingTool
             {
                 TaskDialog.Show("\u958b\u555f\u5b78\u751f\u6a21\u578b\u5931\u6557", $"\u8def\u5f91\uff1a{StudentRvtPath}\n\u932f\u8aa4\uff1a{ex.Message}");
             }
+        }
+
+        // 標準模型與「這一位」學生的模型是否都還開著（視窗也還在）
+        private bool IsSameStudentOpen()
+        {
+            if (string.IsNullOrEmpty(StudentRvtPath)) return false;
+            if (_standardManager == null || _studentManager == null) return false;
+            if (_standardDoc == null || !_standardDoc.IsValidObject) return false;
+            if (_studentDoc == null || !_studentDoc.IsValidObject) return false;
+            if (_stdView == null || !_stdView.IsValidObject || _stuView == null || !_stuView.IsValidObject) return false;
+            if (!SamePath(_studentDoc.PathName, StudentRvtPath)) return false;
+            try
+            {
+                return new UIDocument(_standardDoc).GetOpenUIViews().Count > 0 &&
+                       new UIDocument(_studentDoc).GetOpenUIViews().Count > 0;
+            }
+            catch { return false; }
+        }
+
+        private static bool SamePath(string a, string b)
+        {
+            if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b)) return false;
+            try { return string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase); }
+            catch { return string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
         }
 
         private void DoFocus(UIApplication app)

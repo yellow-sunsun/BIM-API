@@ -1,45 +1,273 @@
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace RevitGradingTool
 {
+    // 匯出結果：全班總覽檔、每位學生報告所在的資料夾
+    public class ExportSummary
+    {
+        public string OverviewPath;
+        public string StudentFolder;
+        public int StudentFileCount;
+    }
+
+    // 匯出 Excel（.xlsx）批改報告：
+    //   1. 全班總覽（助教用）：說明、每位學生的錯誤統計、全部錯誤清單
+    //   2. 每位學生一份（發給學生）：錯誤清單（含吐槽與正式說明、位置、元件 ID）＋摘要
     public class ExcelExporter
     {
-        public void Export(List<StudentResult> students, string outputPath)
+        public ExportSummary Export(List<StudentResult> students, string overviewPath, string standardName = null,
+                                    PlagiarismReport plagiarism = null, ImportTiming timing = null,
+                                    GradingScheme scheme = null)
         {
-            // �� CSV �榡��X�AExcel �i�H�����}��
-            string csvPath = outputPath.Replace(".xlsx", ".csv");
+            if (students == null) students = new List<StudentResult>();
+            if (scheme == null) scheme = new GradingScheme();
+            if (!overviewPath.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+                overviewPath = Path.ChangeExtension(overviewPath, ".xlsx");
 
-            var lines = new List<string>();
-            lines.Add("\u5b78\u751f,\u932f\u8aa4\u7e3d\u6578,\u7f3a\u5c11\u69cb\u4ef6,\u591a\u9918\u69cb\u4ef6,\u5c6c\u6027\u932f\u8aa4");
+            string dir = Path.GetDirectoryName(Path.GetFullPath(overviewPath));
+            string studentFolder = Path.Combine(dir, Path.GetFileNameWithoutExtension(overviewPath) + "_各學生報告");
+            Directory.CreateDirectory(studentFolder);
+
+            // ---- 全班總覽 ----
+            var info = new XlsxSheet("說明") { HasHeader = false, ColumnWidths = new double[] { 16, 70 } };
+            info.AddRow("BIM 作業批改報告", "");
+            info.AddRow("匯出時間", DateTime.Now.ToString("yyyy/MM/dd HH:mm"));
+            info.AddRow("標準模型", standardName ?? "");
+            info.AddRow("學生人數", students.Count);
+            info.AddRow("比對範圍", "全部樓層、全部類別");
+            info.AddRow("個人報告", studentFolder);
+            info.AddRow("", "");
+            info.AddRow("錯誤類型", "說明");
+            info.AddRow("缺少構件", "標準模型有、學生模型找不到");
+            info.AddRow("多餘構件", "學生模型有、標準模型沒有");
+            info.AddRow("屬性錯誤", "位置對了，但類型、尺寸、材質、高度、翻轉等設定不同");
+            info.AddRow("旋轉錯誤", "位置對了，但方向不同");
+            info.AddRow("位置偏移", "同一個構件放錯位置或高度");
+            info.AddRow("", "");
+            info.AddRow("抄襲檢查：相同構件", "比對 Revit 構件的 UniqueId（建立時就固定的身分證）。各自從頭建模的人幾乎不會相同，" +
+                                     "拿別人的檔案修改時，沒被刪掉的構件都會一樣。" +
+                                     "相似度 = 共用構件數 ÷ 構件比較少的那一份；30% 以上可疑、60% 以上高度可疑。");
+            info.AddRow("抄襲檢查：共同錯誤", "比對兩人犯的錯是否一模一樣（同一個構件、同樣的錯法）。複製貼上到新專案會換掉 UniqueId，但錯誤不會變。" +
+                                     "同一種錯法只算 1 種，超過兩成學生都犯的錯不算；至少 3 種相同、佔錯誤較少那一位的 50% 以上可疑、80% 以上高度可疑。");
+            info.AddRow("抄襲提醒", "只是線索，請打開兩份模型確認後再判斷。");
+
+            var summary = new XlsxSheet("全班總覽")
+            {
+                ColumnWidths = new double[] { 28, 8, 8, 8, 10, 10, 10, 10, 10, 10, 36, 40, 40 },
+            };
+            summary.WrapColumns.Add(10);
+            summary.WrapColumns.Add(12);
+            summary.AddRow("學生", "分數", "等第", "扣分", "錯誤總數", "缺少構件", "多餘構件", "屬性錯誤", "旋轉錯誤", "位置偏移",
+                           "總評", "個人報告檔名", "抄襲疑慮");
+
+            var allErrors = new XlsxSheet("全部錯誤")
+            {
+                ColumnWidths = new double[] { 28, 6, 10, 10, 12, 10, 8, 36, 60, 10, 10, 10, 12, 12 },
+            };
+            allErrors.WrapColumns.Add(7);
+            allErrors.WrapColumns.Add(8);
+            allErrors.AddRow("學生", "編號", "錯誤類型", "分組", "構件類別", "樓層", "扣分", "吐槽", "說明",
+                             "標準 X", "標準 Y", "標準 Z", "標準元件ID", "學生元件ID");
+
+            var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            int fileCount = 0;
 
             foreach (var s in students)
             {
-                int missing = s.Errors.FindAll(e => e.Type == ErrorType.Missing).Count;
-                int extra = s.Errors.FindAll(e => e.Type == ErrorType.Extra).Count;
-                int wrongAttr = s.Errors.FindAll(e => e.Type == ErrorType.WrongAttr).Count;
+                var errors = s.Errors ?? new List<CompareError>();
+                string fileName = UniqueFileName(SafeFileName(s.Name) + "_批改報告.xlsx", usedNames);
 
-                lines.Add($"{s.Name},{s.Errors.Count},{missing},{extra},{wrongAttr}");
-            }
+                var score = scheme.Score(errors);
+                summary.AddRow(s.Name, score.Score, score.Letter, score.TotalDeduction, errors.Count,
+                    Count(errors, ErrorType.Missing), Count(errors, ErrorType.Extra), Count(errors, ErrorType.WrongAttr),
+                    Count(errors, ErrorType.WrongRotation), Count(errors, ErrorType.WrongPosition),
+                    ErrorRoast.Overall(errors.Count), fileName, PlagiarismNote(plagiarism, s.Name));
 
-            lines.Add("");
-            lines.Add("--- \u932f\u8aa4\u8a73\u7d30 ---");
-            lines.Add("\u5b78\u751f,\u932f\u8aa4\u985e\u578b,\u5206\u7d44,\u69cb\u4ef6\u985e\u5225,\u6a13\u5c64,\u8aaa\u660e,X(mm),Y(mm),Z(mm),\u6a19\u6e96ID,\u5b78\u751fID");
-
-            foreach (var s in students)
-            {
-                foreach (var err in s.Errors)
+                for (int i = 0; i < errors.Count; i++)
                 {
-                    string typeName = err.Type == ErrorType.Missing ? "\u7f3a\u5c11\u69cb\u4ef6" :
-                                      err.Type == ErrorType.Extra ? "\u591a\u9918\u69cb\u4ef6" :
-                                      err.Type == ErrorType.WrongRotation ? "\u65cb\u8f49\u932f\u8aa4" :
-                                      err.Type == ErrorType.WrongPosition ? "\u4f4d\u7f6e\u504f\u79fb" : "\u5c6c\u6027\u932f\u8aa4";
-                    string detail = err.Detail.Replace(",", "\uff0c");
-                    lines.Add($"{s.Name},{typeName},{err.Group},{err.Category},{err.Level},{detail},{err.X:F0},{err.Y:F0},{err.Z:F0},{(err.StdElementId != 0 ? err.StdElementId.ToString() : "")},{(err.StuElementId != 0 ? err.StuElementId.ToString() : "")}");
+                    var e = errors[i];
+                    allErrors.AddRow(s.Name, i + 1, TypeName(e.Type), e.Group, e.Category, Floor(e),
+                        Math.Round(scheme.DeductionOf(e), 2), ErrorRoast.For(e), e.Detail,
+                        Round(e.X), Round(e.Y), Round(e.Z), Id(e.StdElementId), Id(e.StuElementId));
                 }
+
+                XlsxWriter.Save(Path.Combine(studentFolder, fileName), StudentSheets(s, errors, standardName, scheme, score));
+                fileCount++;
             }
 
-            File.WriteAllLines(csvPath, lines, System.Text.Encoding.UTF8);
+            var sheets = new List<XlsxSheet> { summary, allErrors };
+            if (plagiarism != null) sheets.Add(PlagiarismSheet(plagiarism));
+            if (timing != null) sheets.Add(TimingSheet(timing));
+            sheets.Add(SchemeSheet(scheme));
+            sheets.Add(info);
+            XlsxWriter.Save(overviewPath, sheets);
+
+            return new ExportSummary
+            {
+                OverviewPath = overviewPath,
+                StudentFolder = studentFolder,
+                StudentFileCount = fileCount
+            };
+        }
+
+        // 發給學生的報告：錯誤清單＋摘要
+        private static List<XlsxSheet> StudentSheets(StudentResult s, List<CompareError> errors, string standardName,
+                                                     GradingScheme scheme, ScoreResult score)
+        {
+            var list = new XlsxSheet("錯誤清單")
+            {
+                ColumnWidths = new double[] { 6, 10, 12, 10, 38, 60, 26, 10, 10, 10, 10, 10, 10, 12, 12 },
+            };
+            list.WrapColumns.Add(4);
+            list.WrapColumns.Add(5);
+            list.WrapColumns.Add(6);
+            list.AddRow("編號", "錯誤類型", "構件類別", "樓層", "吐槽", "說明", "族群／類型",
+                        "標準位置 X", "標準位置 Y", "標準位置 Z",
+                        "在你模型中 X", "在你模型中 Y", "在你模型中 Z",
+                        "標準元件ID", "你的元件ID");
+
+            for (int i = 0; i < errors.Count; i++)
+            {
+                var e = errors[i];
+                string family = ((e.FamilyName ?? "") + " " + (e.FamilyType ?? "")).Trim();
+                list.AddRow(i + 1, TypeName(e.Type), e.Category, Floor(e), ErrorRoast.For(e), e.Detail, family,
+                    Round(e.X), Round(e.Y), Round(e.Z),
+                    Round(e.RawStudentX), Round(e.RawStudentY), Round(e.RawStudentZ),
+                    Id(e.StdElementId), Id(e.StuElementId));
+            }
+            if (errors.Count == 0)
+                list.AddRow("", "", "", "", ErrorRoast.Overall(0), "沒有發現錯誤", "");
+
+            var sum = new XlsxSheet("摘要") { ColumnWidths = new double[] { 16, 60 } };
+            sum.AddRow("項目", "內容");
+            sum.AddRow("學生", s.Name);
+            sum.AddRow("標準模型", standardName ?? "");
+            sum.AddRow("成績", score.Display);
+            foreach (var line in score.Lines)
+            {
+                if (line.Count == 0) continue;
+                sum.AddRow("扣分：" + line.TypeName,
+                    line.Count + " 個 × " + ScoreResult.FormatScore(line.PointsEach) + " 分" +
+                    "（含類別加權、上限）＝ −" + ScoreResult.FormatScore(line.Deduction) + " 分");
+            }
+            sum.AddRow("錯誤總數", errors.Count);
+            sum.AddRow("缺少構件", Count(errors, ErrorType.Missing));
+            sum.AddRow("多餘構件", Count(errors, ErrorType.Extra));
+            sum.AddRow("屬性錯誤", Count(errors, ErrorType.WrongAttr));
+            sum.AddRow("旋轉錯誤", Count(errors, ErrorType.WrongRotation));
+            sum.AddRow("位置偏移", Count(errors, ErrorType.WrongPosition));
+            sum.AddRow("總評", ErrorRoast.Overall(errors.Count));
+            sum.AddRow("座標說明", "單位 mm；「在你模型中」是你的模型原本的座標，可用來在 Revit 裡找到該構件");
+
+            return new List<XlsxSheet> { list, sum };
+        }
+
+        // 全班總覽的「抄襲疑慮」欄：這位學生和誰相似
+        private static string PlagiarismNote(PlagiarismReport report, string student)
+        {
+            if (report == null) return null;
+            var parts = report.For(student).Select(p =>
+                (p.WithStandard ? "與標準答案" : "與 " + (p.StudentA == student ? p.StudentB : p.StudentA)) +
+                " " + p.Basis + " " + PlagiarismChecker.Percent(p.Similarity) + "（" + p.Verdict + "）");
+            string text = string.Join("；", parts);
+            return text.Length == 0 ? null : text;
+        }
+
+        private static XlsxSheet PlagiarismSheet(PlagiarismReport report)
+        {
+            var sheet = new XlsxSheet("疑似抄襲")
+            {
+                ColumnWidths = new double[] { 10, 10, 12, 28, 28, 10, 10, 10, 10, 80 },
+            };
+            sheet.WrapColumns.Add(9);
+            sheet.AddRow("判定", "依據", "類型", "學生 A", "學生 B／來源", "相同數", "A 總數", "B 總數", "相似度", "共同錯誤舉例");
+
+            if (!report.HasIds)
+                sheet.AddRow("", PlagiarismChecker.BasisIds, "", "快照沒有 UniqueId 資料，請重新建置外掛後再匯入學生模型", "", null, null, null, "", "");
+            if (!report.HasErrors)
+                sheet.AddRow("", PlagiarismChecker.BasisErrors, "", "沒有比對結果，無法比對共同錯誤", "", null, null, null, "", "");
+            if (report.Pairs.Count == 0)
+            {
+                sheet.AddRow("", "", "", "沒有發現疑似抄襲", "", null, null, null, "", "");
+                return sheet;
+            }
+            foreach (var p in report.Pairs)
+                sheet.AddRow(p.Verdict, p.Basis, p.WithStandard ? "與標準答案" : "同學之間", p.StudentA, p.StudentB,
+                             p.Shared, p.CountA, p.CountB, PlagiarismChecker.Percent(p.Similarity),
+                             p.Evidence.Count == 0 ? "" : string.Join("\n", p.Evidence.Select(ev => "・" + ev)));
+
+            sheet.AddRow("", "", "", "", "", null, null, null, "", "");
+            sheet.AddRow("說明", "", "", "相同構件：相同數 = 共用的構件數；A／B 總數 = 扣掉標準答案也有的構件後的構件數", "", null, null, null, "", "");
+            sheet.AddRow("", "", "", "共同錯誤：相同數 = 一模一樣的錯誤種類數；A／B 總數 = 各自的錯誤種類數（同一種錯法算 1 種）", "", null, null, null, "", "");
+            return sheet;
+        }
+
+        // 本次匯入的載入時間（量化評估用；歷次紀錄在「文件\BIM批改系統\載入時間紀錄.csv」）
+        private static XlsxSheet TimingSheet(ImportTiming timing)
+        {
+            var sheet = new XlsxSheet("載入時間")
+            {
+                ColumnWidths = new double[] { 10, 34, 22, 12, 10, 10, 10, 10, 48 },
+            };
+            sheet.WrapColumns.Add(8);
+            sheet.AddRow(ImportTiming.Header.Cast<object>().ToArray());
+            foreach (var row in timing.Rows())
+                sheet.AddRow(row);
+            return sheet;
+        }
+
+        // 這次使用的評分標準（給助教核對，也能附在報告裡讓學生知道怎麼扣分）
+        private static XlsxSheet SchemeSheet(GradingScheme scheme)
+        {
+            var sheet = new XlsxSheet("評分標準") { ColumnWidths = new double[] { 24, 80 } };
+            sheet.WrapColumns.Add(1);
+            sheet.AddRow("項目", "設定");
+            foreach (var row in scheme.DescribeRows())
+                sheet.AddRow(row);
+            return sheet;
+        }
+
+        public static string TypeName(ErrorType t)
+        {
+            switch (t)
+            {
+                case ErrorType.Missing: return "缺少構件";
+                case ErrorType.Extra: return "多餘構件";
+                case ErrorType.WrongRotation: return "旋轉錯誤";
+                case ErrorType.WrongPosition: return "位置偏移";
+                default: return "屬性錯誤";
+            }
+        }
+
+        private static int Count(List<CompareError> errors, ErrorType t) => errors.Count(e => e.Type == t);
+
+        private static string Floor(CompareError e) => string.IsNullOrEmpty(e.Level) ? "未知" : e.Level;
+
+        private static object Id(long id) => id != 0 ? (object)id : null;
+
+        private static double Round(double v) => Math.Round(v);
+
+        private static string SafeFileName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) name = "學生";
+            foreach (char c in Path.GetInvalidFileNameChars())
+                name = name.Replace(c, '_');
+            return name.Trim();
+        }
+
+        private static string UniqueFileName(string fileName, HashSet<string> used)
+        {
+            string baseName = Path.GetFileNameWithoutExtension(fileName);
+            string ext = Path.GetExtension(fileName);
+            string candidate = fileName;
+            int n = 2;
+            while (used.Contains(candidate))
+                candidate = baseName + "(" + n++ + ")" + ext;
+            used.Add(candidate);
+            return candidate;
         }
     }
 }

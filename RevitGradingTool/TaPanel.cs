@@ -24,6 +24,9 @@ namespace RevitGradingTool
         private Button loadStandardBtn;
         private RichTextBox errorDetailBox;
         private Button highlightBtn;
+        private Button sideBySideBtn;
+        private Button plagiarismBtn;
+        private Button schemeBtn;
         private Button focusBtn;
         private Button nextBtn;
         private int currentErrorIndex = -1;                            // 目前查看的是第幾個錯誤
@@ -34,6 +37,9 @@ namespace RevitGradingTool
         public ModelSnapshot StandardSnapshot { get; private set; }
         public List<StudentResult> Students { get; private set; } = new List<StudentResult>();
         public StudentResult SelectedStudent { get; private set; }
+
+        // 評分標準：助教在「評分標準設定」修改，存在「文件\BIM批改系統\評分標準.json」
+        public GradingScheme Scheme { get; private set; } = GradingSchemeStore.Load();
         public string SelectedFloor => floorCombo?.SelectedItem?.ToString() ?? "\u5168\u90e8\u6a13\u5c64";
         public string SelectedGroup => groupCombo?.SelectedItem?.ToString() ?? ComparisonEngine.ALL_GROUPS;
         public Dictionary<string, (double MinZ, double MaxZ)> FloorRanges { get; private set; } = new Dictionary<string, (double, double)>();
@@ -42,12 +48,21 @@ namespace RevitGradingTool
         public event EventHandler ExportRequested;
         public event EventHandler ClearRequested;
 
+        // 關閉面板時觸發：由 TaPanelCommand 交給 HighlightEvent 清除標色、關閉學生模型
+        public event EventHandler ClosingCleanupRequested;
+
+        // 並排檢視：只開啟學生模型和標準模型左右並排、不標色
+        public event EventHandler<StudentResult> SideBySideRequested;
+
         // 放大到某個錯誤：學生、錯誤索引（由 TaPanelCommand 交給 HighlightEvent 在 Revit 中執行）
         public event Action<StudentResult, int> FocusRequested;
 
         // 使用者選好標準模型 .rvt 與學生模型後觸發，由 TaPanelCommand 交給 AutoImportEvent 開檔轉換
         public event Action<string, string[]> ImportRequested;
         private string standardRvtPath;
+
+        // 標準模型的檔名（匯出報告時寫在報告裡）
+        public string StandardFileName => string.IsNullOrEmpty(standardRvtPath) ? "" : System.IO.Path.GetFileName(standardRvtPath);
 
         public TaPanel()
         {
@@ -58,10 +73,13 @@ namespace RevitGradingTool
         {
             this.Text = "BIM \u4f5c\u696d\u6279\u6539\u7cfb\u7d71";
             this.Width = 420;
-            this.Height = 750;
+            this.Height = 852;
 
             this.FormBorderStyle = FormBorderStyle.Sizable;
             this.TopMost = true;
+
+            // 關閉面板時自動清除標色與標記，避免助教存檔時把標色存進標準模型
+            this.FormClosing += (s, e) => ClosingCleanupRequested?.Invoke(this, EventArgs.Empty);
 
             loadStandardBtn = new Button
             {
@@ -182,6 +200,21 @@ namespace RevitGradingTool
             };
             highlightBtn.Click += HighlightBtn_Click;
 
+            // 只把標準模型和學生模型左右並排、不標色，方便直接用眼睛比較
+            sideBySideBtn = new Button
+            {
+                Text = "\u4e26\u6392\u6aa2\u8996\uff08\u4e0d\u6a19\u8272\uff09",
+                Dock = DockStyle.Top,
+                Height = 32,
+                Enabled = false,
+                BackColor = System.Drawing.Color.Khaki
+            };
+            sideBySideBtn.Click += (s, e) =>
+            {
+                if (SelectedStudent != null)
+                    SideBySideRequested?.Invoke(this, SelectedStudent);
+            };
+
             // 錯誤導覽：放大到目前錯誤 / 跳到下一個錯誤
             focusBtn = new Button
             {
@@ -251,18 +284,41 @@ namespace RevitGradingTool
 
             var clearBtn = new Button
             {
-                Text = "\u6e05\u9664\u6a19\u8272",
+                Text = "\u6e05\u9664",
                 Dock = DockStyle.Top,
                 Height = 36,
                 BackColor = System.Drawing.Color.LightGray
             };
             clearBtn.Click += (s, e) => ClearRequested?.Invoke(this, e);
 
+            // 抄襲檢查：比對每兩位學生、學生和標準答案共用的構件 UniqueId
+            plagiarismBtn = new Button
+            {
+                Text = "\u6284\u8972\u6aa2\u67e5",
+                Dock = DockStyle.Top,
+                Height = 32,
+                BackColor = System.Drawing.Color.Plum
+            };
+            plagiarismBtn.Click += (s, e) => ShowPlagiarismReport();
+
+            // 評分標準設定：百分制／等第制、每種錯誤扣幾分、類別加權、等第門檻
+            schemeBtn = new Button
+            {
+                Text = "\u8a55\u5206\u6a19\u6e96\u8a2d\u5b9a",
+                Dock = DockStyle.Top,
+                Height = 32,
+                BackColor = System.Drawing.Color.LightSteelBlue
+            };
+            schemeBtn.Click += (s, e) => ShowSchemeEditor();
+
             this.Controls.Add(errorDetailBox);
             this.Controls.Add(detailLabel);
+            this.Controls.Add(schemeBtn);
+            this.Controls.Add(plagiarismBtn);
             this.Controls.Add(exportBtn);
             this.Controls.Add(clearBtn);
             this.Controls.Add(navPanel);
+            this.Controls.Add(sideBySideBtn);
             this.Controls.Add(highlightBtn);
             this.Controls.Add(errorCountLabel);
             this.Controls.Add(studentListBox);
@@ -345,17 +401,174 @@ namespace RevitGradingTool
             floorCombo.SelectedIndex = 0;  // 會觸發 RefreshStudentList，此時學生清單還是舊的
         }
 
+        // 最近一次匯入的載入時間（匯出 Excel 時寫成「載入時間」頁）
+        public ImportTiming LastImportTiming { get; private set; }
+
+        // 匯入完成後在錯誤詳細區顯示載入時間；點選學生後會換成該學生的錯誤
+        public void SetImportTiming(ImportTiming timing, string logPath)
+        {
+            LastImportTiming = timing;
+            if (timing == null) return;
+            errorTextStarts.Clear();
+            errorDetailBox.Text = timing.ToText() +
+                (logPath != null ? "\u7d00\u9304\u6a94\uff1a" + logPath : "\uff08\u8f09\u5165\u6642\u9593\u7d00\u9304\u6a94\u5beb\u5165\u5931\u6557\uff09");
+            errorDetailBox.Select(0, 0);
+        }
+
         public void SetStudents(List<StudentResult> students)
         {
             Students = students;
             SelectedStudent = null;
             highlightBtn.Enabled = false;
+            sideBySideBtn.Enabled = false;
             focusBtn.Enabled = false;
             nextBtn.Enabled = false;
             errorDetailBox.Clear();
 
             RefreshStudentList();
             ShowProgress($"\u5b8c\u6210\uff1a\u5171\u6bd4\u5c0d {Students.Count} \u4f4d\u5b78\u751f\uff0c\u9ede\u9078\u67e5\u770b\u932f\u8aa4");
+        }
+
+        // 全部樓層的比對結果（評分用）：已經算過就直接拿，沒算過才比對一次
+        private List<CompareError> AllErrorsOf(StudentResult s)
+        {
+            if (s == null || s.Snapshot == null || StandardSnapshot == null) return new List<CompareError>();
+            List<CompareError> all;
+            if (!s.ErrorsByFloor.TryGetValue(ComparisonEngine.ALL_FLOORS, out all))
+            {
+                all = new ComparisonEngine().Compare(StandardSnapshot, s.Snapshot, ComparisonEngine.ALL_FLOORS, FloorRanges);
+                s.ErrorsByFloor[ComparisonEngine.ALL_FLOORS] = all;
+            }
+            return all;
+        }
+
+        // 評分標準設定：用屬性表編輯一份複本，按「儲存」才套用並存檔，學生清單的成績會立刻更新
+        private void ShowSchemeEditor()
+        {
+            var edit = Scheme.Clone();
+            var form = new Form
+            {
+                Text = "\u8a55\u5206\u6a19\u6e96\u8a2d\u5b9a",
+                Width = 560,
+                Height = 640,
+                TopMost = true,
+                StartPosition = FormStartPosition.CenterParent
+            };
+            var grid = new PropertyGrid
+            {
+                Dock = DockStyle.Fill,
+                SelectedObject = edit,
+                PropertySort = PropertySort.Categorized,
+                ToolbarVisible = false,
+                HelpVisible = true
+            };
+            var buttons = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 46,
+                FlowDirection = FlowDirection.RightToLeft,
+                Padding = new Padding(6)
+            };
+            var saveBtn = new Button { Text = "\u5132\u5b58", Width = 96, Height = 30 };
+            var cancelBtn = new Button { Text = "\u53d6\u6d88", Width = 96, Height = 30 };
+            var resetBtn = new Button { Text = "\u9084\u539f\u9810\u8a2d", Width = 96, Height = 30 };
+
+            saveBtn.Click += (s, e) =>
+            {
+                string err = edit.Validate();
+                if (err != null)
+                {
+                    MessageBox.Show(form, err, "\u8a55\u5206\u6a19\u6e96\u8a2d\u5b9a");
+                    return;
+                }
+                Scheme = edit;
+                string path = GradingSchemeStore.Save(Scheme);
+                form.Close();
+                RefreshStudentList();
+                if (path == null)
+                    MessageBox.Show(this, "\u8a55\u5206\u6a19\u6e96\u5df2\u5957\u7528\uff0c\u4f46\u5b58\u6a94\u5931\u6557\uff0c\u4e0b\u6b21\u958b\u555f\u9762\u677f\u6703\u56de\u5230\u539f\u672c\u7684\u8a2d\u5b9a\u3002", "\u8a55\u5206\u6a19\u6e96\u8a2d\u5b9a");
+            };
+            cancelBtn.Click += (s, e) => form.Close();
+            resetBtn.Click += (s, e) =>
+            {
+                edit = new GradingScheme();
+                grid.SelectedObject = edit;
+            };
+
+            buttons.Controls.Add(saveBtn);
+            buttons.Controls.Add(cancelBtn);
+            buttons.Controls.Add(resetBtn);
+            form.Controls.Add(grid);
+            form.Controls.Add(buttons);
+            form.ShowDialog(this);
+        }
+
+        // 抄襲檢查（面板按鈕與匯出 Excel 共用）：用全部學生的快照，不受樓層／類別篩選影響
+        public PlagiarismReport RunPlagiarismCheck()
+        {
+            var names = new List<string>();
+            var snaps = new List<ModelSnapshot>();
+            var errs = new List<List<CompareError>>();   // 共同錯誤比對用：每位學生全部樓層的比對結果
+            foreach (var s in Students)
+            {
+                if (s.Snapshot == null) continue;
+                names.Add(s.Name);
+                snaps.Add(s.Snapshot);
+                errs.Add(AllErrorsOf(s));
+            }
+            return PlagiarismChecker.Check(StandardSnapshot, names, snaps, errs);
+        }
+
+        private void ShowPlagiarismReport()
+        {
+            if (StandardSnapshot == null || Students.Count == 0)
+            {
+                MessageBox.Show(this, "\u8acb\u5148\u9078\u64c7\u6a19\u6e96\u6a21\u578b\u8207\u5b78\u751f\u6a21\u578b\uff0c\u6bd4\u5c0d\u5b8c\u6210\u5f8c\u518d\u505a\u6284\u8972\u6aa2\u67e5\u3002", "\u6284\u8972\u6aa2\u67e5");
+                return;
+            }
+
+            var report = RunPlagiarismCheck();
+            var form = new Form
+            {
+                Text = "\u6284\u8972\u6aa2\u67e5",
+                Width = 900,
+                Height = 640,
+                TopMost = true,
+                StartPosition = FormStartPosition.CenterParent
+            };
+            var box = new TextBox
+            {
+                Multiline = true,
+                ReadOnly = true,
+                ScrollBars = ScrollBars.Vertical,
+                Dock = DockStyle.Fill,
+                Font = new System.Drawing.Font("Microsoft JhengHei", 10),
+                Text = PlagiarismChecker.ToText(report)
+            };
+            form.Controls.Add(box);
+            form.Shown += (s, e) => box.Select(0, 0);
+            form.ShowDialog(this);
+        }
+
+        // 匯出報告用：每位學生「全部樓層、全部類別」的比對結果，不受面板上樓層／類別篩選的影響
+        public List<StudentResult> BuildExportResults()
+        {
+            var results = new List<StudentResult>();
+            if (StandardSnapshot == null) return results;
+
+            var engine = new ComparisonEngine();
+            foreach (var s in Students)
+            {
+                if (s.Snapshot == null) continue;
+                List<CompareError> all;
+                if (!s.ErrorsByFloor.TryGetValue(ComparisonEngine.ALL_FLOORS, out all))
+                {
+                    all = engine.Compare(StandardSnapshot, s.Snapshot, ComparisonEngine.ALL_FLOORS, FloorRanges);
+                    s.ErrorsByFloor[ComparisonEngine.ALL_FLOORS] = all;
+                }
+                results.Add(new StudentResult { Name = s.Name, RvtPath = s.RvtPath, Snapshot = s.Snapshot, Errors = all });
+            }
+            return results;
         }
 
         private Dictionary<string, (double MinZ, double MaxZ)> AnalyzeFloors(ModelSnapshot snapshot)
@@ -465,7 +678,9 @@ namespace RevitGradingTool
                     errors = errors.FindAll(e => ComparisonEngine.InGroup(e, group));
                 Students[i].Errors = errors;
 
-                studentListBox.Items.Add(new StudentRow(Students[i].Name, $"\u932f\u8aa4\uff1a{errors.Count} \u500b"));
+                // 成績用全部樓層、全部類別的錯誤計算，不受篩選影響
+                var score = Scheme.Score(AllErrorsOf(Students[i]));
+                studentListBox.Items.Add(new StudentRow(Students[i].Name, $"\u932f\u8aa4\uff1a{errors.Count} \u500b\uff5c\u6210\u7e3e {score.Display}"));
             }
             ComputeStudentColumns();
 
@@ -482,6 +697,7 @@ namespace RevitGradingTool
 
             SelectedStudent = Students[idx];
             highlightBtn.Enabled = true;
+            sideBySideBtn.Enabled = !string.IsNullOrEmpty(SelectedStudent.RvtPath);
             bool hasErrors = SelectedStudent.Errors.Count > 0;
             focusBtn.Enabled = hasErrors;
             nextBtn.Enabled = hasErrors;
@@ -505,6 +721,8 @@ namespace RevitGradingTool
                              err.Type == ErrorType.Extra ? $"\u5b78\u751f {err.StuElementId}" :
                                                            $"\u6a19\u6e96 {err.StdElementId} \u2192 \u5b78\u751f {err.StuElementId}";
                 errorDetailBox.AppendText($"{i + 1}. {icon} {err.Category}\u3000\u6a13\u5c64\uff1a{floor}\u3000\u5143\u4ef6ID\uff1a{ids}\n");
+                // 吐槽式文案（第一行）＋正式說明
+                errorDetailBox.AppendText($"  \u300c{ErrorRoast.For(err)}\u300d\n");
                 errorDetailBox.AppendText($"  {err.Detail}\n\n");
             }
             errorTextStarts.Add(errorDetailBox.TextLength);
@@ -519,6 +737,7 @@ namespace RevitGradingTool
             errorCountLabel.Text = count == 0
                 ? $"\u3010{SelectedStudent.Name}\u3011\u6c92\u6709\u932f\u8aa4"
                 : $"\u3010{SelectedStudent.Name}\u3011\u5171 {count} \u500b\u932f\u8aa4\u3000\u76ee\u524d\u7b2c {currentErrorIndex + 1} \u500b";
+            errorCountLabel.Text += "\u3000\u6210\u7e3e " + Scheme.Score(AllErrorsOf(SelectedStudent)).Display;
 
             errorDetailBox.SelectAll();
             errorDetailBox.SelectionBackColor = errorDetailBox.BackColor;

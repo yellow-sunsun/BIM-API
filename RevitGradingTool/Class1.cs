@@ -95,6 +95,8 @@ namespace RevitGradingTool
             var snap = new ElementSnapshot
             {
                 Id = el.Id.Value,
+                // 抄襲檢查用：構件建立時就固定的身分證，拿別人的檔案修改時會跟著一起複製
+                UniqueId = el.UniqueId,
                 Category = el.Category?.Name ?? "Unknown",
                 CategoryKey = bic != BuiltInCategory.INVALID ? bic.ToString() : (el.Category?.Name ?? ""),
                 IsLinear = el.Location is LocationCurve
