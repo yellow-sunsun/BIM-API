@@ -9,10 +9,15 @@
 改動的類別：結構柱、結構構架（梁）、牆、樓板、門、窗，
 以及衛浴設備、家具、燈具、櫥櫃、欄杆扶手、一般模型、樓梯（級高、級深、階數、平台、扶手…）。
 執行時會另外輸出「類別統計.csv」，列出標準模型有哪些類別、各錯誤種類可用的構件數。
+
+選項「重建全部構件」：每個模型改完錯誤後，把所有構件複製到原位、再刪掉原本的，
+UniqueId 全部換新，像學生自己從頭建的模型（抄襲檢查的「相同構件」不會再判成拿標準答案檔修改）。
+錯誤的種子不變，所以重建版和不重建版的錯誤完全一樣，兩份一起匯入可以測試「共同錯誤」能不能抓到抄襲。
 """
 from __future__ import print_function
 
 import io
+import math
 import os
 import random
 import re
@@ -1819,13 +1824,232 @@ def try_once(doc, name, op, rng):
     return recs, None
 
 
-def run_variant(open_src, dst, name, op, workshared, rng):
+# ---------------------------------------------------------------------------
+# 重建全部構件（模擬學生自己從頭建模：UniqueId 全部換新）
+# ---------------------------------------------------------------------------
+
+REBUILD_POS_TOL = 10.0     # 重建前後定位點 / 端點的容許誤差（mm）
+REBUILD_ANGLE_TOL = 0.5    # 旋轉角容許誤差（度）
+REBUILD_BOX_TOL = 50.0     # 用外框定位的構件（樓板、樓梯、欄杆…）：接合處理可能讓外框差一點
+REBUILD_SHAPE_TOL = 10.0   # 內建族群：批改工具用外框比外形，誤差 10mm 以上就算錯
+REBUILD_LOG = []           # 重建核對紀錄（對不上的構件），main 最後寫成 CSV
+
+
+def rebuild_targets(doc):
+    """要重建的構件：批改工具會比對的構件（含門窗、樓梯上的欄杆）＋模型群組。
+    不含：群組成員（跟著群組重建）、帷幕嵌板與豎框（跟著帷幕牆）、樓梯的梯段與平台（跟著樓梯）、
+    內建族群（複製後可能變成另一個族群名稱，保留原本的；數量很少，不影響抄襲檢查）。"""
+    ids = []
+    for e in FilteredElementCollector(doc).WhereElementIsNotElementType():
+        cat = e.Category
+        if cat is None or e.ViewSpecific or e.GroupId != ElementId.InvalidElementId:
+            continue
+        if cat.Id == ElementId(BuiltInCategory.OST_IOSModelGroups) or (is_compared(e) and not is_in_place(e)):
+            ids.append(e.Id)
+    return ids
+
+
+def rebuild_signature(doc, e):
+    """重建前後比對用，跟批改工具讀資料的方式一致：
+    - 線型構件（牆、梁）：兩個端點
+    - 點型族群（門窗、柱、家具）：定位點、旋轉角；柱另外看外框中心高度與高度（批改工具用它算柱的高度）
+    - 其他（樓板、樓梯、欄杆、內建族群…）：外框中心與尺寸
+    回傳 (類別, 類型名稱, 種類, 數值)"""
+    cat = e.Category.Name if e.Category is not None else u""
+    tname = type_name(doc, e)
+    bb = e.get_BoundingBox(None)
+    box = None
+    if bb is not None:
+        box = ((bb.Min.X + bb.Max.X) / 2 / MM, (bb.Min.Y + bb.Max.Y) / 2 / MM, (bb.Min.Z + bb.Max.Z) / 2 / MM,
+               (bb.Max.X - bb.Min.X) / MM, (bb.Max.Y - bb.Min.Y) / MM, (bb.Max.Z - bb.Min.Z) / MM)
+    loc = e.Location
+    if not is_in_place(e) and isinstance(loc, LocationCurve):
+        c = loc.Curve
+        p0, p1 = c.GetEndPoint(0), c.GetEndPoint(1)
+        return (cat, tname, "curve", ((p0.X / MM, p0.Y / MM, p0.Z / MM), (p1.X / MM, p1.Y / MM, p1.Z / MM)))
+    if not is_in_place(e) and isinstance(loc, LocationPoint):
+        p = loc.Point
+        rot = 0.0
+        if isinstance(e, FamilyInstance):
+            bx = e.GetTotalTransform().BasisX
+            rot = math.degrees(math.atan2(bx.Y, bx.X))
+        is_col = e.Category is not None and e.Category.Id == ElementId(BuiltInCategory.OST_StructuralColumns)
+        zc, h = (box[2], box[5]) if (is_col and box) else (0.0, 0.0)
+        return (cat, tname, "point", (p.X / MM, p.Y / MM, p.Z / MM, rot, zc, h))
+    return (cat, tname, "shape" if is_in_place(e) else "box", box)
+
+
+def sig_close(a, b):
+    """兩個簽名是否相同（在容許誤差內），不同時回傳原因。"""
+    if a[2] != b[2]:
+        return False, u"種類不同"
+    va, vb = a[3], b[3]
+    if va is None or vb is None:
+        return (va is None and vb is None), u"外框不見"
+
+    def near(p, q, tol):
+        return all(abs(x - y) <= tol for x, y in zip(p, q))
+
+    if a[2] == "curve":
+        (s0, e0), (s1, e1) = va, vb
+        ok = (near(s0, s1, REBUILD_POS_TOL) and near(e0, e1, REBUILD_POS_TOL)) or \
+             (near(s0, e1, REBUILD_POS_TOL) and near(e0, s1, REBUILD_POS_TOL))
+        return ok, u"端點不同"
+    if a[2] == "point":
+        if not near(va[:3], vb[:3], REBUILD_POS_TOL):
+            return False, u"定位點不同"
+        d = abs((va[3] - vb[3] + 180.0) % 360.0 - 180.0)
+        if d > REBUILD_ANGLE_TOL:
+            return False, u"旋轉角不同"
+        if abs(va[4] - vb[4]) > REBUILD_POS_TOL or abs(va[5] - vb[5]) > REBUILD_POS_TOL:
+            return False, u"柱高度不同"
+        return True, u""
+    tol = REBUILD_SHAPE_TOL if a[2] == "shape" else REBUILD_BOX_TOL
+    return near(va, vb, tol), (u"外形不同" if a[2] == "shape" else u"外框不同")
+
+
+def sig_text(s):
+    v = s[3]
+    if v is None:
+        return u"（沒有外框）"
+    if s[2] == "curve":
+        return u"端點 (%.0f, %.0f, %.0f)～(%.0f, %.0f, %.0f)" % (v[0] + v[1])
+    if s[2] == "point":
+        return u"點 (%.0f, %.0f, %.0f) 角度 %.1f° 柱中心Z %.0f 柱高 %.0f" % v
+    return u"外框中心 (%.0f, %.0f, %.0f) 尺寸 %.0f×%.0f×%.0f" % v
+
+
+def compared_signatures(doc):
+    sigs = {}
+    for e in FilteredElementCollector(doc).WhereElementIsNotElementType():
+        if is_compared(e):
+            sigs[eid(e)] = rebuild_signature(doc, e)
+    return sigs
+
+
+def sig_pos(s):
+    """排序用的大約位置。"""
+    v = s[3]
+    if v is None:
+        return (0.0, 0.0, 0.0)
+    if s[2] == "curve":
+        return v[0]
+    return v[:3]
+
+
+def match_rebuilt(before, after):
+    """重建前後一一對應：同類別、同類型，而且簽名相同。
+    回傳 (重建前找不到對應的 [(id, 簽名, 最接近的新簽名, 原因)], 重建後多出來的 [(id, 簽名)])。"""
+    def bucket(sigs):
+        b = {}
+        for k, s in sigs.items():
+            b.setdefault((s[0], s[1]), []).append((k, s))
+        return b
+
+    def dist(s, s2):
+        p, q = sig_pos(s), sig_pos(s2)
+        return sum((x - y) ** 2 for x, y in zip(p, q))
+
+    old_b, new_b = bucket(before), bucket(after)
+    missing, extra = [], []
+    for key, olds in old_b.items():
+        news = new_b.pop(key, [])
+        used = [False] * len(news)
+        for k, s in olds:
+            hit = -1
+            for j, (k2, s2) in enumerate(news):
+                if not used[j] and sig_close(s, s2)[0]:
+                    hit = j
+                    break
+            if hit >= 0:
+                used[hit] = True
+                continue
+            # 找不到：記下最接近的那一個和差在哪裡，方便找原因
+            cands = [news[j] for j in range(len(news)) if not used[j]]
+            near = min(cands, key=lambda ks: dist(s, ks[1])) if cands else None
+            why = sig_close(s, near[1])[1] if near else u"重建後沒有同類型的構件"
+            missing.append((k, s, near[1] if near else None, why))
+        extra.extend(news[j] for j in range(len(news)) if not used[j])
+    for news in new_b.values():
+        extra.extend(news)
+    return missing, extra
+
+
+def rebuild_all(doc, name, rng):
+    """把要重建的構件（順序打亂）一次複製到原位，再刪掉原本的：新構件的 UniqueId、元件 Id 全部換新。
+    一次複製全部，構件之間的關係（門窗在牆上、牆頂附著樓板、梁接柱、欄杆在樓梯上）才會跟著對應到新構件。
+    重建後逐一核對類別、類型、位置、外框尺寸；有任何對不上就整個取消，保留原本的構件，
+    確保答案表寫幾個錯誤，模型就只有幾個地方不同。回傳要附在答案表說明後面的文字。"""
+    before = compared_signatures(doc)
+    t = Transaction(doc, u"重建全部構件")
+    pre = SwallowWarnings()
+    fho = t.GetFailureHandlingOptions()
+    fho.SetFailuresPreprocessor(pre)
+    t.SetFailureHandlingOptions(fho)
+    t.Start()
+    try:
+        ids = rebuild_targets(doc)
+        if not ids:
+            t.RollBack()
+            return u"（未重建：沒有可重建的構件）"
+        for i in ids:   # 釘選的構件不能刪，先解除（新構件不會被釘選，批改不看這個）
+            e = doc.GetElement(i)
+            if e is not None and e.Pinned:
+                e.Pinned = False
+        rng.shuffle(ids)   # 打亂順序：新構件的元件 Id 不會照原本的建立順序排
+        lst = List[ElementId](ids)
+        ElementTransformUtils.CopyElements(doc, lst, XYZ(0, 0, 0))
+        doc.Regenerate()
+        doc.Delete(lst)    # 依附在原構件上的（例如原本的門窗）會一起刪掉
+        doc.Regenerate()
+    except Exception as ex:
+        if t.HasStarted() and not t.HasEnded():
+            t.RollBack()
+        output.print_md(u"⚠️ **%s** 重建失敗，保留原構件：%s" % (name, ex))
+        return u"（⚠ 重建失敗、保留原構件：%s）" % ex
+
+    after = compared_signatures(doc)
+    missing, extra = match_rebuilt(before, after)
+    if missing or extra:
+        # 寫進「重建核對.csv」：每個對不上的構件、重建前後的數值、差在哪裡
+        for k, s, near, why in missing:
+            REBUILD_LOG.append([name, u"重建後找不到", s[0], s[1], unicode(k), why,  # noqa: F821
+                                sig_text(s), sig_text(near) if near else u""])
+        for k, s in extra:
+            REBUILD_LOG.append([name, u"重建後多出來", s[0], s[1], unicode(k), u"", u"", sig_text(s)])  # noqa: F821
+        counts = {}
+        for k, s, near, why in missing:
+            key = u"%s / %s：%s" % (s[0], s[1], why)
+            counts[key] = counts.get(key, 0) + 1
+        for k, s in extra:
+            key = u"%s / %s：重建後多出來" % (s[0], s[1])
+            counts[key] = counts.get(key, 0) + 1
+        print(u"%s：重建後有構件對不上，取消重建（詳細見輸出資料夾的「重建核對.csv」）" % name)
+        for key, n in sorted(counts.items(), key=lambda kv: -kv[1])[:20]:
+            print(u"  %s ×%d" % (key, n))
+        t.RollBack()
+        output.print_md(u"⚠️ **%s** 重建後有 %d 個構件對不上，已取消重建（保留原構件）" % (name, len(missing) + len(extra)))
+        return u"（⚠ 重建後有 %d 個構件對不上，已取消重建、保留原構件）" % (len(missing) + len(extra))
+
+    if t.Commit() != TransactionStatus.Committed:
+        msg = u"；".join(pre.errors) or u"交易被回復"
+        output.print_md(u"⚠️ **%s** 重建被 Revit 回復，保留原構件：%s" % (name, msg))
+        return u"（⚠ 重建被 Revit 回復、保留原構件：%s）" % msg
+
+    kept = len(set(before) & set(after))   # 沒換到身分證的（內建族群等）
+    return u"（已重建 %d 個構件，UniqueId 全部換新%s）" % (
+        len(after) - kept, u"；%d 個內建族群等保留原構件" % kept if kept else u"")
+
+
+def run_variant(open_src, dst, name, op, workshared, rng, rebuild=False):
     doc = open_variant(open_src, workshared)
     try:
         errors = []
         for _ in range(MAX_TRIES):
             recs, err = try_once(doc, name, op, rng)   # rng 會前進，下次會挑到別的構件
             if recs is not None:
+                if rebuild:
+                    recs[0]["detail"] += rebuild_all(doc, name, rng)
                 save_variant(doc, dst, workshared)
                 return recs
             if err not in errors:
@@ -1940,7 +2164,18 @@ def main():
     src = forms.pick_file(file_ext="rvt", title=u"選擇標準模型（完整、正確的 .rvt）")
     if not src:
         return
-    default_out = os.path.join(os.path.dirname(src), u"錯誤模型")
+    mode = forms.alert(
+        u"要不要「重建全部構件」？",
+        sub_msg=u"重建：每個模型改完錯誤後，把所有構件複製到原位、再刪掉原本的，UniqueId 全部換新，"
+                u"像學生自己從頭建的模型；抄襲檢查的「相同構件」不會再判成拿標準答案檔修改。\n"
+                u"錯誤和不重建版完全一樣，兩份一起匯入可以測試「共同錯誤」能不能抓到抄襲。\n\n"
+                u"不重建：跟以前一樣（UniqueId 和標準模型相同）。",
+        title=u"產生錯誤模型",
+        options=[u"重建全部構件（模擬學生自己建模）", u"不重建（跟以前一樣）"])
+    if not mode:
+        return
+    rebuild = mode.startswith(u"重建")
+    default_out = os.path.join(os.path.dirname(src), u"錯誤模型_重建" if rebuild else u"錯誤模型")
     out_dir = forms.pick_folder(title=u"選擇輸出資料夾（取消則存到：%s）" % default_out) or default_out
     if not os.path.isdir(out_dir):
         os.makedirs(out_dir)
@@ -1972,7 +2207,7 @@ def main():
 
     try:
         write_category_stats(open_src, workshared, os.path.join(out_dir, u"%s 類別統計.csv" % base))
-        generate(todo, open_src, out_dir, base, workshared, rows, skipped)
+        generate(todo, open_src, out_dir, base, workshared, rows, skipped, rebuild)
     finally:
         if tmp_src is not None:
             remove_with_backups(tmp_src)
@@ -1985,6 +2220,12 @@ def main():
     rows = [r for r in read_manifest(manifest) if r[1] not in redone] + rows
     rows.sort(key=lambda r: r[1])
     write_manifest(manifest, rows)
+
+    if REBUILD_LOG:
+        log_path = os.path.join(out_dir, u"%s 重建核對.csv" % base)
+        header = [u"變體", u"狀況", u"類別", u"類型", u"元件ID", u"差在哪裡", u"重建前", u"重建後（最接近的）"]
+        write_text_utf8_bom(log_path, u"\r\n".join(u",".join(csv_cell(c) for c in r)
+                                                   for r in [header] + REBUILD_LOG) + u"\r\n")
 
     msg = u"完成：產生 %d 個模型\n輸出資料夾：%s\n答案表：%s（共 %d 筆）" % (
         made, out_dir, os.path.basename(manifest), len(rows))
@@ -2002,7 +2243,7 @@ def student_file_name(base, name):
     return u"%s%03d XXX %s" % (prefix, int(num) + 1, desc)
 
 
-def generate(todo, open_src, out_dir, base, workshared, rows, skipped):
+def generate(todo, open_src, out_dir, base, workshared, rows, skipped, rebuild=False):
     with forms.ProgressBar(title=u"產生錯誤模型 {value}/{max_value}", cancellable=True) as pb:
         for i, (name, op) in enumerate(todo):
             if pb.cancelled:
@@ -2012,7 +2253,7 @@ def generate(todo, open_src, out_dir, base, workshared, rows, skipped):
             rng = random.Random(SEED + int(name.split(u"_")[0]))
             dst = os.path.join(out_dir, student_file_name(base, name) + u".rvt")
             try:
-                recs = run_variant(open_src, dst, name, op, workshared, rng)
+                recs = run_variant(open_src, dst, name, op, workshared, rng, rebuild)
                 for r in recs:
                     rows.append([os.path.basename(dst), name, r["cat"], r["id"], r["level"],
                                  u"%.0f" % r["x"], u"%.0f" % r["y"], u"%.0f" % r["z"],
