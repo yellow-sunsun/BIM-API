@@ -133,7 +133,7 @@ namespace RevitGradingTool
             double dz = e.StudentZ - e.Z;
             double horizontal = Math.Sqrt(dx * dx + dy * dy);
 
-            if (horizontal < 1.0 && Math.Abs(dz) >= 1.0)
+            if (horizontal < ComparisonEngine.HeightOnlyHorizontalTol && Math.Abs(dz) >= 1.0)   // 跟錯誤說明的「標高不同」同一個標準
             {
                 string dir = dz > 0 ? "高了" : "低了";
                 return "【" + cat + "】" + dir + "約 " + Math.Round(Math.Abs(dz)) + " mm，是踩到增高墊了嗎？";

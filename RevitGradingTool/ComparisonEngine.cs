@@ -49,6 +49,9 @@ namespace RevitGradingTool
     public class ComparisonEngine
     {
         public const string ALL_FLOORS = "\u5168\u90e8\u6a13\u5c64";
+
+        // 容許誤差：預設值就是原本寫死的數字；助教在面板「容差設定」修改後換成新的設定
+        public static ToleranceSettings Tolerances { get; set; } = new ToleranceSettings();
         public const string ALL_GROUPS = "\u5168\u90e8\u985e\u5225";
         public static readonly string[] Groups = { "\u5efa\u7bc9", "\u7d50\u69cb", "\u6a5f\u68b0", "\u96fb\u6c23", "\u914d\u7ba1", "\u57fa\u790e\u7d50\u69cb" };
 
@@ -162,7 +165,7 @@ namespace RevitGradingTool
                     }, stdEl));
                 }
 
-                if (RotationDiff(stdEl, stuEl) > 1.0)
+                if (RotationDiff(stdEl, stuEl) > Tolerances.RotationDegrees)
                 {
                     errors.Add(Info(new CompareError
                     {
@@ -290,8 +293,7 @@ namespace RevitGradingTool
                             FamilyName = missing.FamilyName,
                             FamilyType = missing.FamilyType,
                             Group = missing.Group,
-                            Detail = $"\u3010{missing.Category}\u3011\u4f4d\u7f6e\u504f\u79fb\uff0c\u61c9\u5728 X={missing.X:F0}, Y={missing.Y:F0}\uff0c\u5b78\u751f\u653e\u5728 X={extra.X:F0}, Y={extra.Y:F0}" +
-                                     (Math.Abs(extra.Z - missing.Z) > 100 ? $"\uff1b\u9ad8\u5ea6\u61c9\u70ba Z={missing.Z:F0}\uff0c\u5b78\u751f\u653e\u5728 Z={extra.Z:F0}\uff08\u6a13\u5c64\uff1a{missing.Level}\uff09" : "")
+                            Detail = PositionDetail(missing, extra)
                         });
                         break;
                     }
@@ -304,7 +306,7 @@ namespace RevitGradingTool
             var merged = MergeHostedParts(errors);
             merged = MergeStairRailings(merged, ErrorType.Missing, stdById, filteredStd.Elements);
             merged = MergeStairRailings(merged, ErrorType.Extra, stuById, filteredStu.Elements);
-            return MergeTypeEdits(MergeColumnDrag(MergeGroupMoves(MergeDependents(merged)), stdById));
+            return MergeJoinedShapes(MergeTypeEdits(MergeColumnDrag(MergeGroupMoves(MergeDependents(merged)), stdById)), stdById);
         }
 
         // 同一座樓梯（樓梯本身還在）少掉的扶手：
@@ -415,6 +417,42 @@ namespace RevitGradingTool
             if (len < 1.0) return false;
             ux = dx / len; uy = dy / len;
             return true;
+        }
+
+        // 刪掉一片內建族群（例如造型牆）時，原本和它接合的另一片少了被切掉的部分，外形跟著變大或變小：
+        // 這是刪除造成的結果，不另外算。標準模型中外框相接（100mm 內）的內建族群「外形不同」，併進那個「缺少」錯誤
+        private static List<CompareError> MergeJoinedShapes(List<CompareError> errors, Dictionary<long, ElementSnapshot> stdById)
+        {
+            var missing = errors.Where(e => e.Type == ErrorType.Missing &&
+                                            stdById.TryGetValue(e.StdElementId, out var m) && HasShape(m)).ToList();
+            if (missing.Count == 0) return errors;
+
+            var result = new List<CompareError>(errors);
+            var joined = new Dictionary<CompareError, List<CompareError>>();
+            foreach (var e in errors.Where(x => x.Type == ErrorType.WrongAttr && x.DiffKeys.Count > 0 &&
+                                                x.DiffKeys.All(ShapeKeys.IsShapeKey)))
+            {
+                if (!stdById.TryGetValue(e.StdElementId, out var s) || !HasShape(s)) continue;
+                var parent = missing.FirstOrDefault(m => ShapeBoxesTouch(stdById[m.StdElementId], s, 100.0));
+                if (parent == null) continue;
+                if (!joined.TryGetValue(parent, out var list)) { list = new List<CompareError>(); joined[parent] = list; }
+                list.Add(e);
+                parent.Related.Add(e);
+                result.Remove(e);
+            }
+            foreach (var kv in joined)
+                kv.Key.Detail += $"\uff08\u65c1\u908a\u548c\u5b83\u63a5\u5408\u7684 {kv.Value.Count} \u500b\u69cb\u4ef6\u56e0\u6b64\u5916\u5f62\u6539\u8b8a\uff0c\u4e0d\u53e6\u5916\u7b97\uff1a" +
+                                 string.Join("\u3001", kv.Value.Select(r => $"{r.Category} {r.FamilyType}")) + "\uff09";
+            return result;
+        }
+
+        // 兩個內建族群的外框（中心 ± 長寬高的一半）是否相接（間距 gap 以內）
+        private static bool ShapeBoxesTouch(ElementSnapshot a, ElementSnapshot b, double gap)
+        {
+            double N(ElementSnapshot e, string k) => e.Nums.TryGetValue(k, out var v) ? v : 0;
+            return Math.Abs(a.X - b.X) <= (N(a, ShapeKeys.Length) + N(b, ShapeKeys.Length)) / 2 + gap &&
+                   Math.Abs(a.Y - b.Y) <= (N(a, ShapeKeys.Width) + N(b, ShapeKeys.Width)) / 2 + gap &&
+                   Math.Abs(a.Z - b.Z) <= (N(a, ShapeKeys.Height) + N(b, ShapeKeys.Height)) / 2 + gap;
         }
 
         private static bool IsColumnKey(string key) => key == "OST_StructuralColumns" || key == "\u7d50\u69cb\u67f1";
@@ -587,6 +625,23 @@ namespace RevitGradingTool
             err.Group = GroupOf(KeyOf(el));
             err.HostId = el.HostId;
             return err;
+        }
+
+        // 位置偏移的說明。水平位置一樣、只有高度不同時說「標高不同」（例如梁或窗台放錯高度、柱頂設錯），
+        // 不然說水平位置，高度也差超過 100mm 時再補一句高度
+        public const double HeightOnlyHorizontalTol = 10.0;   // 水平差在 10mm 內，視為只有高度不同
+        private static string PositionDetail(CompareError std, CompareError stu)
+        {
+            double dx = stu.X - std.X, dy = stu.Y - std.Y, dz = stu.Z - std.Z;
+            if (Math.Sqrt(dx * dx + dy * dy) < HeightOnlyHorizontalTol && Math.Abs(dz) >= 1.0)
+            {
+                string dir = dz > 0 ? "\u9ad8\u4e86" : "\u4f4e\u4e86";
+                // 柱的高度用外框中心：柱頂或柱底設錯，中心高度就會變
+                string hint = KeyOf(std) == "OST_StructuralColumns" ? "\uff08\u67f1\u7684\u4e2d\u5fc3\u9ad8\u5ea6\u4e0d\u540c\uff0c\u53ef\u80fd\u662f\u67f1\u9802\u6216\u67f1\u5e95\u7684\u9ad8\u5ea6\u8a2d\u932f\uff09" : "";
+                return $"\u3010{std.Category}\u3011\u6a19\u9ad8\u4e0d\u540c\uff1a\u61c9\u70ba Z={std.Z:F0}\uff0c\u5b78\u751f\u653e\u5728 Z={stu.Z:F0}\uff08{dir} {Math.Abs(dz):F0} mm\uff09{hint}\uff08\u6a13\u5c64\uff1a{std.Level}\uff09";
+            }
+            return $"\u3010{std.Category}\u3011\u4f4d\u7f6e\u504f\u79fb\uff0c\u61c9\u5728 X={std.X:F0}, Y={std.Y:F0}\uff0c\u5b78\u751f\u653e\u5728 X={stu.X:F0}, Y={stu.Y:F0}" +
+                   (Math.Abs(dz) > 100 ? $"\uff1b\u9ad8\u5ea6\u61c9\u70ba Z={std.Z:F0}\uff0c\u5b78\u751f\u653e\u5728 Z={stu.Z:F0}\uff08\u6a13\u5c64\uff1a{std.Level}\uff09" : "");
         }
 
         // 顯示用：「族群 類型」（系統族群或族群名稱跟類型一樣時只顯示類型）
@@ -887,22 +942,22 @@ namespace RevitGradingTool
             switch (key ?? "")
             {
                 case "OST_StructuralFraming": case "\u7d50\u69cb\u69cb\u67b6":
-                    return 100.0;
+                    return Tolerances.Framing;
                 case "OST_Floors": case "\u6a13\u677f": case "OST_Walls": case "\u7246":
                 case "OST_Roofs": case "OST_Ceilings": case "OST_Toposolid": case "OST_Topography": case "OST_Ramps":
                 case "OST_StairsRailing":   // 欄杆很長、用外框中心定位，延伸段重新生成時中心容易移動 200~300mm
-                    return 500.0;
+                    return Tolerances.Large;
                 case "OST_Stairs": case "OST_ShaftOpening":
-                    return 300.0;   // 樓梯用外框中心定位，改級高或梯段寬度時中心會小幅移動
+                    return Tolerances.Stairs;   // 樓梯用外框中心定位，改級高或梯段寬度時中心會小幅移動
 
                 case "OST_PlumbingFixtures": case "OST_Furniture": case "OST_FurnitureSystems":
                 case "OST_SpecialityEquipment": case "OST_GenericModel": case "OST_Casework":
                 case "OST_LightingFixtures": case "OST_ElectricalFixtures": case "OST_ElectricalEquipment":
                 case "OST_MechanicalEquipment": case "OST_Planting": case "OST_Entourage": case "OST_Parking":
                 case "OST_PipeCurves": case "OST_DuctCurves": case "OST_Conduit": case "OST_CableTray":
-                    return 100.0;
+                    return Tolerances.Equipment;
                 default:
-                    return 50.0;    // 柱、門、窗等
+                    return Tolerances.Default;    // 柱、門、窗等
             }
         }
 
@@ -927,7 +982,7 @@ namespace RevitGradingTool
             // 手畫的內建族群不管歸在哪個類別（例如牆），水平方向都用一般模型的容許誤差；
             // 高度照類別（樓梯平台這類內建樓板會隨扶手、樓梯重新生成小幅上下移動）
             double zTolerance = GetTolerance(key);
-            double tolerance = HasShape(target) ? INPLACE_TOLERANCE : zTolerance;
+            double tolerance = HasShape(target) ? Tolerances.InPlace : zTolerance;
 
             for (int i = 0; i < candidates.Count; i++)
             {
@@ -1043,9 +1098,9 @@ namespace RevitGradingTool
             return false;
         }
 
-        private static string MaterialText(string m) => string.IsNullOrEmpty(m) ? "\u672a\u6307\u5b9a" : m;
+        private static int errorKeyIndex(List<string> keys, string key) => keys.IndexOf(key);
 
-        private const double INPLACE_TOLERANCE = 100.0;
+        private static string MaterialText(string m) => string.IsNullOrEmpty(m) ? "\u672a\u6307\u5b9a" : m;
 
         // 內建族群轉了 90 度（或 270 度）：外框長寬互換是旋轉造成的，比對外形時要對調
         private static bool QuarterTurn(ElementSnapshot a, ElementSnapshot b) =>
@@ -1129,6 +1184,20 @@ namespace RevitGradingTool
                     if (Math.Abs(v - kv.Value) > NumTolerance(kv.Key, kv.Value))
                         Diff(kv.Key, $"{kv.Key}\u61c9\u70ba {FormatNum(kv.Key, kv.Value)}\uff0c\u5b78\u751f\u7684\u662f {FormatNum(kv.Key, v)}");
                 }
+
+                // 內建族群轉了 90 度（Revit 沒有記錄內建族群的旋轉角）：外框長、寬剛好對調。
+                // 兩句「外框長應為…」「外框寬應為…」合成一句「方向轉了 90 度」，比較好懂（仍算 1 個屬性錯誤）
+                int iL = errorKeyIndex(k, ShapeKeys.Length), iW = errorKeyIndex(k, ShapeKeys.Width);
+                if (!swapLW && iL >= 0 && iW >= 0 &&
+                    std.Nums.TryGetValue(ShapeKeys.Length, out double sL) && std.Nums.TryGetValue(ShapeKeys.Width, out double sW) &&
+                    stu.Nums.TryGetValue(ShapeKeys.Length, out double uL) && stu.Nums.TryGetValue(ShapeKeys.Width, out double uW) &&
+                    Math.Abs(sL - uW) <= NumTolerance(ShapeKeys.Length, sL) && Math.Abs(sW - uL) <= NumTolerance(ShapeKeys.Width, sW))
+                {
+                    int first = Math.Min(iL, iW), second = Math.Max(iL, iW);
+                    errors[first] = $"\u65b9\u5411\u8f49\u4e86 90 \u5ea6\uff08\u5916\u6846\u9577\u5bec\u4e92\u63db\uff1a\u61c9\u70ba {sL:F0} \u00d7 {sW:F0} mm\uff0c\u5b78\u751f\u7684\u662f {uL:F0} \u00d7 {uW:F0} mm\uff09";
+                    errors.RemoveAt(second);
+                    k.RemoveAt(second);
+                }
             }
             if (std.Texts != null && stu.Texts != null)
             {
@@ -1149,14 +1218,14 @@ namespace RevitGradingTool
         // 參數容許誤差（mm）
         private static double NumTolerance(string key, double stdValue = 0)
         {
-            // 內建族群外形：體積差 0.5% 以上（至少 0.001 m3）、外框差 10mm 以上才算畫錯
-            if (key == ShapeKeys.Volume) return Math.Max(0.001, Math.Abs(stdValue) * 0.005);
-            if (ShapeKeys.IsShapeKey(key)) return 10.0;
+            // 內建族群外形：體積差 0.5% 以上（至少 0.001 m3）、外框差 10mm 以上才算畫錯（預設值，可在容差設定修改）
+            if (key == ShapeKeys.Volume) return Math.Max(0.001, Math.Abs(stdValue) * Tolerances.VolumePercent / 100.0);
+            if (ShapeKeys.IsShapeKey(key)) return Tolerances.Shape;
             if (IsCount(key)) return 0.5;
-            if (key == "\u7d1a\u9ad8" || key == "\u7d1a\u6df1" || key == "\u6700\u5927\u7d1a\u9ad8" || key == "\u6700\u5c0f\u7d1a\u6df1") return 2.0;
-            if (key.Contains("\u5bec\u5ea6") || key.Contains("\u539a\u5ea6") || key.Contains("\u504f\u79fb")) return 5.0;
-            if (key.Contains("\u9ad8")) return 10.0;   // 牆高、扶手高度
-            return 2.0;
+            if (key == "\u7d1a\u9ad8" || key == "\u7d1a\u6df1" || key == "\u6700\u5927\u7d1a\u9ad8" || key == "\u6700\u5c0f\u7d1a\u6df1") return Tolerances.StairStep;
+            if (key.Contains("\u5bec\u5ea6") || key.Contains("\u539a\u5ea6") || key.Contains("\u504f\u79fb")) return Tolerances.WidthThickness;
+            if (key.Contains("\u9ad8")) return Tolerances.Height;   // 牆高、扶手高度
+            return Tolerances.Other;
         }
 
         private static string FormatNum(string key, double v)

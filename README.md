@@ -19,7 +19,7 @@ Revit 插件，讓助教自動比對學生模型與標準模型的差異，並�
 2. Revit 的 pyRevit 分頁 → Settings → Custom Extension Directories 加入 `BIM-API\pyRevit` → Save Settings and Reload
 3. 上方「BIMGrading」分頁 → TestTools →「產生錯誤模型」
 
-**助教的設定與紀錄**：都在 `文件\BIM批改系統\`（`評分標準.json`、`載入時間紀錄.csv`）
+**助教的設定與紀錄**：都在 `文件\BIM批改系統\`（`評分標準.json`、`容差設定.json`、`載入時間紀錄.csv`）
 
 ---
 
@@ -668,6 +668,56 @@ Add-In Manager → 執行 `TaPanelCommand`
 - 重建後自動核對位置、類型、角度、外框，對不上就取消重建，並輸出「重建核對.csv」
 - 錯誤的亂數種子不變：重建版和不重建版的錯誤一樣，可以拿來測試「共同錯誤」抄襲檢查
 
+### 第30次測試: 標高不同、容差設定、全班錯誤統計、上一個錯誤、重建模型抄襲測試
+
+1. 錯誤說明更清楚
+
+- 構件只有高度放錯（水平位置沒動）時，改說「【結構柱】標高不同：應為 Z=…，學生放在 Z=…（高了 500 mm）」；柱子會再提醒檢查底部／頂部標高
+- 內建族群轉了 90 度（外框長寬互換）時，原本顯示兩句「外框長應為 6500、學生 6015；外框寬應為 6015、學生 6500」，改成一句「方向轉了 90 度（外框長寬互換：應為 6500 × 6015 mm，學生的是 6015 × 6500 mm）」
+- 刪掉一面造型牆時，旁邊和它接合的造型牆外形會跟著變。以前會多算一個「屬性錯誤」，現在併進「缺少」那一筆，註明「旁邊和它接合的 N 個構件因此外形改變，不另外算」
+
+2. 容差設定＋進度條
+
+- 「容差設定」按鈕（在「評分標準設定」旁邊）：助教可以調位置、尺寸、角度的容許誤差
+- 預設：一般構件 50 mm、梁 100 mm、大型構件 500 mm、樓梯 300 mm、設備 100 mm、內建族群 100 mm、旋轉 1°（和之前寫死在程式裡的一樣）
+- 設定存在 `文件\BIM批改系統\容差設定.json`；按儲存後自動重新比對全部學生
+- 匯入、比對時顯示進度條（例如「比對中 3/80」）
+- Excel「說明」頁會列出這次用的容差
+
+3. Excel 全班錯誤統計
+
+- 新增「全班錯誤統計」頁：每種錯誤、每個構件類別、每個樓層各有幾個錯、占多少比例
+- 新增「最多人錯的構件」頁：被最多學生弄錯的前 30 個構件，方便上課講解
+
+4. 面板操作
+
+- 「顯示目前錯誤」改成「◀ 上一個錯誤」，和「下一個錯誤」搭配使用；還沒開始瀏覽時按「上一個」會跳到最後一個錯誤
+- 多餘構件的顏色從藍色改成綠色，避免和 Revit 選取構件的藍色搞混
+- 錯誤詳細最上面加一行顏色說明：紅＝缺少、綠＝多餘、黃＝位置偏移／旋轉、紫＝屬性錯誤、藍＝目前選取的構件
+- 跳到錯誤時，大型構件（例如繞屋頂一圈的造型牆）會整個框進畫面；以前畫面對準構件外框的中心，可能停在屋頂中間的空地，看不到構件
+
+5. pyRevit「重建全部構件」測試完成
+
+- 78 份錯誤模型全部重建成功；每份約 67 個構件不重建（內建族群、空心切割，以及和它們接合的構件，重建會讓外形跑掉）
+- 重建後的模型彼此之間沒有相同的 UniqueId，和標準模型只共用約 3.6%，不會再全部被判成「與標準答案相同」
+- 用驗證資料重跑：77/78 判定正確。第 65 份是產生器的問題（同一個構件被兩種錯誤改到），已修正
+- 產生器修正：
+  - 同一個構件不會同時被兩種錯誤修改
+  - 修改時如果讓旁邊接合的內建族群外形跟著改變（超過 10 mm），就取消、換別的構件
+
+6. 借作業抄襲測試
+
+- C0000001：學生 063 的檔案原封不動交出去
+- C0000002：學生 063 的檔案，刪掉幾個構件（屋頂造型牆、FL6 一面牆、RF 一扇窗）後交出去
+- 和 78 份重建模型一起做抄襲檢查（共 80 位學生）：
+  - 只抓到 063、C0000001、C0000002 三人互相抄（3 組 × 相同構件／共同錯誤兩種依據 = 6 筆），全部「高度可疑」
+  - 其他學生沒有誤判，也沒有人被判成「與標準答案相同」
+
+7. 驗證
+
+- 原本 80 份測試模型：80/80 判定正確，改版前後錯誤清單完全一樣（只有說明文字變了）
+- 容差全部用預設值時，結果和改版前一樣；放寬容差時結果照預期變少（例如一般構件放寬到 400 mm，「柱位置偏移 300」就不算錯）
+
 ---
 
 ## 檔案結構
@@ -677,18 +727,20 @@ Add-In Manager → 執行 `TaPanelCommand`
 | `RevitGradingTool/Class1.cs` | 模型解析器：讀取所有比對的構件（位置、類型、材質、尺寸、內建族群外形）轉成快照 |
 | `RevitGradingTool/Snapshot.cs` | 快照資料結構（含 UniqueId；不引用 Revit API，驗證工具也能用） |
 | `RevitGradingTool/SnapshotCache.cs` | 快照快取：檔案沒變就不重新開檔，加速匯入 |
-| `RevitGradingTool/ComparisonEngine.cs` | 比對引擎：空間配對、偏移校正、錯誤合併、屬性與外形比對 |
+| `RevitGradingTool/ComparisonEngine.cs` | 比對引擎：空間配對、偏移校正、錯誤合併、屬性與外形比對（容差可調） |
 | `RevitGradingTool/AutoImportEvent.cs` | 在 Revit 主執行緒開啟標準與學生模型、解析並比對 |
 | `RevitGradingTool/App.cs` | Revit 啟動時建立「BIM 批改」功能區分頁與按鈕 |
-| `RevitGradingTool/TaPanel.cs` | 助教側邊欄 UI（學生清單、樓層與構件類別篩選、錯誤詳細、成績、抄襲檢查、評分標準設定） |
+| `RevitGradingTool/TaPanel.cs` | 助教側邊欄 UI（學生清單、樓層與構件類別篩選、錯誤詳細、成績、抄襲檢查、評分標準設定、容差設定、上一個／下一個錯誤、進度條） |
 | `RevitGradingTool/TaPanelCommand.cs` | 開啟助教面板的 Revit 指令（功能區按鈕）、匯出 Excel |
-| `RevitGradingTool/HighlightManager.cs` | 在 Revit 模型上標色錯誤 |
+| `RevitGradingTool/HighlightManager.cs` | 在 Revit 模型上標色錯誤（紅＝缺少、綠＝多餘、黃＝位置偏移／旋轉、紫＝屬性錯誤） |
 | `RevitGradingTool/HighlightEvent.cs` | 標色、並排檢視（不標色）、開啟學生模型、跳到錯誤、關閉面板時清除的 ExternalEvent |
-| `RevitGradingTool/ExcelExporter.cs` | 匯出 Excel 報告（全班總覽＋每位學生一份：成績、吐槽文案、抄襲、載入時間） |
+| `RevitGradingTool/ExcelExporter.cs` | 匯出 Excel 報告（全班總覽＋每位學生一份：成績、吐槽文案、抄襲、全班錯誤統計、載入時間） |
 | `RevitGradingTool/XlsxWriter.cs` | 不靠外部套件寫出 .xlsx |
 | `RevitGradingTool/ErrorRoast.cs` | 錯誤的吐槽文案 |
 | `RevitGradingTool/GradingScheme.cs` | 評分標準與計分（百分制／等第制） |
 | `RevitGradingTool/GradingSchemeStore.cs` | 評分標準存檔與讀檔（`文件\BIM批改系統\評分標準.json`） |
+| `RevitGradingTool/ToleranceSettings.cs` | 容差設定（各類構件的位置、尺寸、角度容許誤差） |
+| `RevitGradingTool/ToleranceSettingsStore.cs` | 容差設定存檔與讀檔（`文件\BIM批改系統\容差設定.json`） |
 | `RevitGradingTool/PlagiarismChecker.cs` | 抄襲檢查：相同構件（UniqueId）＋共同錯誤 |
 | `RevitGradingTool/ImportTiming.cs` | 載入時間紀錄（`文件\BIM批改系統\載入時間紀錄.csv`） |
 | `RevitGradingTool/Validation.cs` | 測試模型自動驗證：對照答案表，存下「驗證資料」快照 |

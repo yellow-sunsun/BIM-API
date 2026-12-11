@@ -115,7 +115,7 @@ namespace RevitGradingTool
                     var cached = SnapshotCache.TryLoad(path);
                     if (cached != null)
                     {
-                        Panel.ShowProgress($"讀取快取 {i + 1}/{rvtFiles.Count}：{name}");
+                        Panel.ShowProgress($"讀取快取 {i + 1}/{rvtFiles.Count}：{name}", i, rvtFiles.Count);
                         results.Add(new StudentResult { Name = name, RvtPath = path, Snapshot = cached });
                         st.Source = "快取";
                         st.ElementCount = cached.Elements.Count;
@@ -125,7 +125,7 @@ namespace RevitGradingTool
                     }
                 }
 
-                Panel.ShowProgress($"轉換中 {i + 1}/{rvtFiles.Count}：{name}");
+                Panel.ShowProgress($"轉換中 {i + 1}/{rvtFiles.Count}：{name}", i, rvtFiles.Count);
 
                 Document doc = null;
                 try

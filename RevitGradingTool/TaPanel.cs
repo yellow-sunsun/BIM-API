@@ -27,8 +27,11 @@ namespace RevitGradingTool
         private Button sideBySideBtn;
         private Button plagiarismBtn;
         private Button schemeBtn;
-        private Button focusBtn;
+        private Button toleranceBtn;
+        private ProgressBar progressBar;   // \u532f\u5165\u3001\u91cd\u65b0\u6bd4\u5c0d\u6642\u986f\u793a\u9032\u5ea6
+        private Button prevBtn;
         private Button nextBtn;
+        private bool navStarted;   // \u9078\u4e86\u5b78\u751f\u4e4b\u5f8c\u6309\u904e\u300c\u4e0a\u4e00\u500b\uff0f\u4e0b\u4e00\u500b\u300d\u6c92\u6709\uff1a\u7b2c\u4e00\u6b21\u6309\u300c\u4e0b\u4e00\u500b\u300d\u770b\u7b2c 1 \u500b\u3001\u300c\u4e0a\u4e00\u500b\u300d\u770b\u6700\u5f8c\u4e00\u500b
         private int currentErrorIndex = -1;                            // 目前查看的是第幾個錯誤
         private readonly List<int> errorTextStarts = new List<int>();  // 每個錯誤在詳細框中的起始字元位置
         private ComboBox floorCombo;
@@ -66,6 +69,8 @@ namespace RevitGradingTool
 
         public TaPanel()
         {
+            // 助教改過的容差設定（沒有就用預設值）
+            ComparisonEngine.Tolerances = ToleranceSettingsStore.Load();
             InitializeUI();
         }
 
@@ -215,16 +220,24 @@ namespace RevitGradingTool
                     SideBySideRequested?.Invoke(this, SelectedStudent);
             };
 
-            // 錯誤導覽：放大到目前錯誤 / 跳到下一個錯誤
-            focusBtn = new Button
+            // 錯誤導覽：跳到上一個 / 下一個錯誤並放大（在錯誤詳細裡點兩下某個錯誤，也會直接放大到那裡）
+            prevBtn = new Button
             {
-                Text = "\u986f\u793a\u76ee\u524d\u932f\u8aa4",
+                Text = "\u25c0 \u4e0a\u4e00\u500b\u932f\u8aa4",
                 Dock = DockStyle.Fill,
                 Margin = new Padding(0),
                 Enabled = false,
                 BackColor = System.Drawing.Color.LightSkyBlue
             };
-            focusBtn.Click += (s, e) => FocusCurrentError();
+            prevBtn.Click += (s, e) =>
+            {
+                if (SelectedStudent == null || SelectedStudent.Errors.Count == 0) return;
+                int n = SelectedStudent.Errors.Count;
+                // 剛選學生、還沒看過任何錯誤時，「上一個」從最後一個開始
+                currentErrorIndex = navStarted ? (currentErrorIndex - 1 + n) % n : n - 1;
+                navStarted = true;
+                FocusCurrentError();
+            };
 
             nextBtn = new Button
             {
@@ -237,7 +250,9 @@ namespace RevitGradingTool
             nextBtn.Click += (s, e) =>
             {
                 if (SelectedStudent == null || SelectedStudent.Errors.Count == 0) return;
-                currentErrorIndex = (currentErrorIndex + 1) % SelectedStudent.Errors.Count;
+                // 剛選學生、還沒看過任何錯誤時，「下一個」先看第 1 個
+                currentErrorIndex = navStarted ? (currentErrorIndex + 1) % SelectedStudent.Errors.Count : 0;
+                navStarted = true;
                 FocusCurrentError();
             };
 
@@ -252,7 +267,7 @@ namespace RevitGradingTool
             };
             navPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
             navPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            navPanel.Controls.Add(focusBtn, 0, 0);
+            navPanel.Controls.Add(prevBtn, 0, 0);
             navPanel.Controls.Add(nextBtn, 1, 0);
 
             var detailLabel = new Label
@@ -305,21 +320,56 @@ namespace RevitGradingTool
             schemeBtn = new Button
             {
                 Text = "\u8a55\u5206\u6a19\u6e96\u8a2d\u5b9a",
-                Dock = DockStyle.Top,
-                Height = 32,
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0, 0, 2, 0),
                 BackColor = System.Drawing.Color.LightSteelBlue
             };
             schemeBtn.Click += (s, e) => ShowSchemeEditor();
 
+            // 容差設定：位置、參數、旋轉的容許誤差，改完會重新比對所有學生
+            toleranceBtn = new Button
+            {
+                Text = "\u5bb9\u5dee\u8a2d\u5b9a",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(2, 0, 0, 0),
+                BackColor = System.Drawing.Color.LightSteelBlue
+            };
+            toleranceBtn.Click += (s, e) => ShowToleranceEditor();
+
+            // 兩個設定按鈕並排一列，不佔面板高度
+            var settingsRow = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                Height = 32,
+                ColumnCount = 2,
+                RowCount = 1,
+                Margin = new Padding(0),
+                Padding = new Padding(0)
+            };
+            settingsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            settingsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            settingsRow.Controls.Add(schemeBtn, 0, 0);
+            settingsRow.Controls.Add(toleranceBtn, 1, 0);
+
+            // 進度條：平常隱藏，匯入或重新比對時顯示在狀態文字下方
+            progressBar = new ProgressBar
+            {
+                Dock = DockStyle.Top,
+                Height = 14,
+                Minimum = 0,
+                Visible = false
+            };
+
             this.Controls.Add(errorDetailBox);
             this.Controls.Add(detailLabel);
-            this.Controls.Add(schemeBtn);
+            this.Controls.Add(settingsRow);
             this.Controls.Add(plagiarismBtn);
             this.Controls.Add(exportBtn);
             this.Controls.Add(clearBtn);
             this.Controls.Add(navPanel);
             this.Controls.Add(sideBySideBtn);
             this.Controls.Add(highlightBtn);
+            this.Controls.Add(progressBar);
             this.Controls.Add(errorCountLabel);
             this.Controls.Add(studentListBox);
             this.Controls.Add(listLabel);
@@ -379,8 +429,27 @@ namespace RevitGradingTool
             errorCountLabel.Refresh();
         }
 
+        // 顯示文字和進度條（第 current 個，共 total 個）
+        public void ShowProgress(string text, int current, int total)
+        {
+            if (total > 0)
+            {
+                progressBar.Maximum = total;
+                progressBar.Value = Math.Max(0, Math.Min(current, total));
+                progressBar.Visible = true;
+                progressBar.Refresh();
+            }
+            ShowProgress(text);
+        }
+
+        public void HideProgress()
+        {
+            progressBar.Visible = false;
+        }
+
         public void EnableImportButtons()
         {
+            HideProgress();
             loadStandardBtn.Enabled = true;
             loadStudentsBtn.Enabled = !string.IsNullOrEmpty(standardRvtPath);
         }
@@ -421,7 +490,7 @@ namespace RevitGradingTool
             SelectedStudent = null;
             highlightBtn.Enabled = false;
             sideBySideBtn.Enabled = false;
-            focusBtn.Enabled = false;
+            prevBtn.Enabled = false;
             nextBtn.Enabled = false;
             errorDetailBox.Clear();
 
@@ -492,6 +561,68 @@ namespace RevitGradingTool
             resetBtn.Click += (s, e) =>
             {
                 edit = new GradingScheme();
+                grid.SelectedObject = edit;
+            };
+
+            buttons.Controls.Add(saveBtn);
+            buttons.Controls.Add(cancelBtn);
+            buttons.Controls.Add(resetBtn);
+            form.Controls.Add(grid);
+            form.Controls.Add(buttons);
+            form.ShowDialog(this);
+        }
+
+        // 容差設定：用屬性表編輯一份複本，按「儲存」才套用並存檔，並用新的容差重新比對所有學生
+        private void ShowToleranceEditor()
+        {
+            var edit = ComparisonEngine.Tolerances.Clone();
+            var form = new Form
+            {
+                Text = "\u5bb9\u5dee\u8a2d\u5b9a\uff08\u5132\u5b58\u5f8c\u6703\u91cd\u65b0\u6bd4\u5c0d\u6240\u6709\u5b78\u751f\uff09",
+                Width = 640,
+                Height = 600,
+                TopMost = true,
+                StartPosition = FormStartPosition.CenterParent
+            };
+            var grid = new PropertyGrid
+            {
+                Dock = DockStyle.Fill,
+                SelectedObject = edit,
+                PropertySort = PropertySort.Categorized,
+                ToolbarVisible = false,
+                HelpVisible = true
+            };
+            var buttons = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 46,
+                FlowDirection = FlowDirection.RightToLeft,
+                Padding = new Padding(6)
+            };
+            var saveBtn = new Button { Text = "\u5132\u5b58", Width = 96, Height = 30 };
+            var cancelBtn = new Button { Text = "\u53d6\u6d88", Width = 96, Height = 30 };
+            var resetBtn = new Button { Text = "\u9084\u539f\u9810\u8a2d", Width = 96, Height = 30 };
+
+            saveBtn.Click += (s, e) =>
+            {
+                string err = edit.Validate();
+                if (err != null)
+                {
+                    MessageBox.Show(form, err, "\u5bb9\u5dee\u8a2d\u5b9a");
+                    return;
+                }
+                ComparisonEngine.Tolerances = edit;
+                string path = ToleranceSettingsStore.Save(edit);
+                form.Close();
+                foreach (var st in Students) st.ErrorsByFloor.Clear();   // \u5bb9\u5dee\u6539\u4e86\uff0c\u6bd4\u5c0d\u7d50\u679c\u5168\u90e8\u91cd\u7b97
+                RefreshStudentList();
+                if (path == null)
+                    MessageBox.Show(this, "\u5bb9\u5dee\u8a2d\u5b9a\u5df2\u5957\u7528\uff0c\u4f46\u5b58\u6a94\u5931\u6557\uff0c\u4e0b\u6b21\u958b\u555f\u9762\u677f\u6703\u56de\u5230\u539f\u672c\u7684\u8a2d\u5b9a\u3002", "\u5bb9\u5dee\u8a2d\u5b9a");
+            };
+            cancelBtn.Click += (s, e) => form.Close();
+            resetBtn.Click += (s, e) =>
+            {
+                edit = new ToleranceSettings();
                 grid.SelectedObject = edit;
             };
 
@@ -666,13 +797,19 @@ namespace RevitGradingTool
             string floor = SelectedFloor;
             string group = SelectedGroup;
 
+            // 需要重新比對的學生（換樓層、改容差、剛匯入）：比較久，顯示進度條
+            int todo = Students.Count(st => !st.ErrorsByFloor.ContainsKey(floor));
+            int done = 0;
+
             for (int i = 0; i < Students.Count; i++)
             {
                 List<CompareError> errors;
                 if (!Students[i].ErrorsByFloor.TryGetValue(floor, out errors))
                 {
+                    if (todo > 1) ShowProgress($"\u6bd4\u5c0d\u4e2d {done + 1}/{todo}\uff1a{Students[i].Name}", done, todo);
                     errors = engine.Compare(StandardSnapshot, Students[i].Snapshot, floor, FloorRanges);
                     Students[i].ErrorsByFloor[floor] = errors;
+                    done++;
                 }
                 if (group != ComparisonEngine.ALL_GROUPS)
                     errors = errors.FindAll(e => ComparisonEngine.InGroup(e, group));
@@ -683,6 +820,11 @@ namespace RevitGradingTool
                 studentListBox.Items.Add(new StudentRow(Students[i].Name, $"\u932f\u8aa4\uff1a{errors.Count} \u500b\uff5c\u6210\u7e3e {score.Display}"));
             }
             ComputeStudentColumns();
+            if (todo > 1)
+            {
+                HideProgress();
+                ShowProgress($"\u6bd4\u5c0d\u5b8c\u6210\uff1a\u5171 {Students.Count} \u4f4d\u5b78\u751f\uff0c\u9ede\u9078\u67e5\u770b\u932f\u8aa4");
+            }
 
             // 切換樓層或類別後保留原本選的學生，錯誤詳細會自動換成篩選後的結果
             if (selected >= 0 && selected < studentListBox.Items.Count)
@@ -699,12 +841,15 @@ namespace RevitGradingTool
             highlightBtn.Enabled = true;
             sideBySideBtn.Enabled = !string.IsNullOrEmpty(SelectedStudent.RvtPath);
             bool hasErrors = SelectedStudent.Errors.Count > 0;
-            focusBtn.Enabled = hasErrors;
+            prevBtn.Enabled = hasErrors;
             nextBtn.Enabled = hasErrors;
             currentErrorIndex = hasErrors ? 0 : -1;
+            navStarted = false;
 
             errorDetailBox.Clear();
             errorTextStarts.Clear();
+            if (hasErrors)
+                errorDetailBox.AppendText("\u984f\u8272\uff1a\u7d05\uff1d\u7f3a\u5c11\u3001\u7da0\uff1d\u591a\u9918\u3001\u9ec3\uff1d\u4f4d\u7f6e\u504f\u79fb\uff0f\u65cb\u8f49\u3001\u7d2b\uff1d\u5c6c\u6027\u932f\u8aa4\uff1b\u85cd\u8272\uff1d\u76ee\u524d\u9078\u53d6\u7684\u69cb\u4ef6\uff08\u6b63\u5728\u770b\u7684\u932f\u8aa4\uff09\n\n");
             for (int i = 0; i < SelectedStudent.Errors.Count; i++)
             {
                 var err = SelectedStudent.Errors[i];
@@ -764,6 +909,7 @@ namespace RevitGradingTool
                 if (pos >= errorTextStarts[i] && pos < errorTextStarts[i + 1])
                 {
                     currentErrorIndex = i;
+                    navStarted = true;   // \u9ede\u4e86\u67d0\u500b\u932f\u8aa4\uff1a\u4e4b\u5f8c\u7684\u4e0a\u4e00\u500b\uff0f\u4e0b\u4e00\u500b\u5f9e\u9019\u88e1\u7b97
                     MarkCurrentError();
                     return true;
                 }

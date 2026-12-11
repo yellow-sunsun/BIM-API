@@ -38,6 +38,7 @@ namespace RevitGradingTool
             info.AddRow("標準模型", standardName ?? "");
             info.AddRow("學生人數", students.Count);
             info.AddRow("比對範圍", "全部樓層、全部類別");
+            info.AddRow("容差設定", ComparisonEngine.Tolerances.Describe());
             info.AddRow("個人報告", studentFolder);
             info.AddRow("", "");
             info.AddRow("錯誤類型", "說明");
@@ -46,6 +47,9 @@ namespace RevitGradingTool
             info.AddRow("屬性錯誤", "位置對了，但類型、尺寸、材質、高度、翻轉等設定不同");
             info.AddRow("旋轉錯誤", "位置對了，但方向不同");
             info.AddRow("位置偏移", "同一個構件放錯位置或高度");
+            info.AddRow("", "");
+            info.AddRow("全班錯誤統計", "每個構件類別各種錯誤的數量、有幾個人錯；下方另列各樓層。給老師上課回饋：哪一類構件最多人畫錯");
+            info.AddRow("最多人錯的構件", "同一個標準構件、同一種錯誤有幾個人錯（多餘構件依類型與位置分組），由多到少列出前 " + TopMistakeCount + " 名");
             info.AddRow("", "");
             info.AddRow("抄襲檢查：相同構件", "比對 Revit 構件的 UniqueId（建立時就固定的身分證）。各自從頭建模的人幾乎不會相同，" +
                                      "拿別人的檔案修改時，沒被刪掉的構件都會一樣。" +
@@ -98,7 +102,7 @@ namespace RevitGradingTool
                 fileCount++;
             }
 
-            var sheets = new List<XlsxSheet> { summary, allErrors };
+            var sheets = new List<XlsxSheet> { summary, allErrors, ClassStatsSheet(students), TopMistakesSheet(students) };
             if (plagiarism != null) sheets.Add(PlagiarismSheet(plagiarism));
             if (timing != null) sheets.Add(TimingSheet(timing));
             sheets.Add(SchemeSheet(scheme));
@@ -243,6 +247,127 @@ namespace RevitGradingTool
         }
 
         private static int Count(List<CompareError> errors, ErrorType t) => errors.Count(e => e.Type == t);
+
+        // ---------------- 全班錯誤統計 ----------------
+
+        private const int TopMistakeCount = 30;
+
+        private class StatRow
+        {
+            public string Group;
+            public int[] Counts = new int[5];   // 依 ErrorType 順序：缺少、多餘、屬性、旋轉、位置
+            public HashSet<string> Students = new HashSet<string>();
+            public int Total => Counts.Sum();
+        }
+
+        private static string Pct(int count, int total) => total <= 0 ? "" : Math.Round(100.0 * count / total) + "%";
+
+        private static void AddStatRow(XlsxSheet sheet, string group, string name, StatRow r, int studentCount)
+        {
+            sheet.AddRow(group, name, r.Counts[0], r.Counts[1], r.Counts[2], r.Counts[3], r.Counts[4], r.Total,
+                         r.Students.Count, Pct(r.Students.Count, studentCount));
+        }
+
+        // 每個構件類別各種錯誤幾個、幾個人錯；下面再列各樓層（給老師上課回饋：哪一類構件、哪一層最多人畫錯）
+        private static XlsxSheet ClassStatsSheet(List<StudentResult> students)
+        {
+            int n = students.Count;
+            var sheet = new XlsxSheet("全班錯誤統計")
+            {
+                ColumnWidths = new double[] { 12, 18, 10, 10, 10, 10, 10, 10, 10, 10 },
+            };
+            sheet.AddRow("分組", "構件類別", "缺少構件", "多餘構件", "屬性錯誤", "旋轉錯誤", "位置偏移", "錯誤合計", "犯錯人數", "犯錯比例");
+
+            var byCat = new Dictionary<string, StatRow>();
+            var byFloor = new Dictionary<string, StatRow>();
+            var all = new StatRow();
+            foreach (var s in students)
+            {
+                foreach (var e in s.Errors ?? new List<CompareError>())
+                {
+                    string cat = string.IsNullOrEmpty(e.Category) ? "（未分類）" : e.Category;
+                    foreach (var pair in new[] { new { Map = byCat, Key = cat }, new { Map = byFloor, Key = Floor(e) } })
+                    {
+                        StatRow r;
+                        if (!pair.Map.TryGetValue(pair.Key, out r)) { r = new StatRow { Group = e.Group }; pair.Map[pair.Key] = r; }
+                        r.Counts[(int)e.Type]++;
+                        r.Students.Add(s.Name);
+                    }
+                    all.Counts[(int)e.Type]++;
+                    all.Students.Add(s.Name);
+                }
+            }
+
+            if (all.Total == 0)
+            {
+                sheet.AddRow("", "全班都沒有錯誤", null, null, null, null, null, null, null, "");
+                return sheet;
+            }
+
+            foreach (var kv in byCat.OrderByDescending(kv => kv.Value.Students.Count).ThenByDescending(kv => kv.Value.Total))
+                AddStatRow(sheet, kv.Value.Group ?? "", kv.Key, kv.Value, n);
+            AddStatRow(sheet, "全部", "", all, n);
+
+            sheet.AddRow("", "", null, null, null, null, null, null, null, "");
+            sheet.AddRow("各樓層", "樓層", "缺少構件", "多餘構件", "屬性錯誤", "旋轉錯誤", "位置偏移", "錯誤合計", "犯錯人數", "犯錯比例");
+            foreach (var kv in byFloor.OrderByDescending(kv => kv.Value.Students.Count).ThenByDescending(kv => kv.Value.Total))
+                AddStatRow(sheet, "", kv.Key, kv.Value, n);
+            return sheet;
+        }
+
+        private class Mistake
+        {
+            public CompareError Sample;
+            public List<string> Students = new List<string>();
+        }
+
+        // 最多人錯的構件：同一個標準構件、同一種錯誤，有幾個人錯。
+        // 多餘構件沒有標準構件，改用「類別＋類型＋位置（500mm 一格）」分組
+        private static XlsxSheet TopMistakesSheet(List<StudentResult> students)
+        {
+            int n = students.Count;
+            var sheet = new XlsxSheet("最多人錯的構件")
+            {
+                ColumnWidths = new double[] { 6, 8, 8, 10, 12, 8, 28, 9, 9, 9, 60, 40 },
+            };
+            sheet.WrapColumns.Add(10);
+            sheet.WrapColumns.Add(11);
+            sheet.AddRow("排名", "犯錯人數", "犯錯比例", "錯誤類型", "構件類別", "樓層", "構件（族群／類型）",
+                         "標準 X", "標準 Y", "標準 Z", "範例說明", "學生");
+
+            var groups = new Dictionary<string, Mistake>();
+            foreach (var s in students)
+            {
+                foreach (var e in s.Errors ?? new List<CompareError>())
+                {
+                    string key = e.StdElementId != 0
+                        ? (int)e.Type + "|" + e.StdElementId
+                        : (int)e.Type + "|" + (e.CategoryKey ?? e.Category) + "|" + e.FamilyType + "|" +
+                          Math.Round(e.X / 500) + "," + Math.Round(e.Y / 500) + "," + Math.Round(e.Z / 500);
+                    Mistake m;
+                    if (!groups.TryGetValue(key, out m)) { m = new Mistake { Sample = e }; groups[key] = m; }
+                    if (!m.Students.Contains(s.Name)) m.Students.Add(s.Name);
+                }
+            }
+
+            if (groups.Count == 0)
+            {
+                sheet.AddRow(null, null, "", "", "", "", "全班都沒有錯誤", null, null, null, "", "");
+                return sheet;
+            }
+
+            int rank = 0;
+            foreach (var m in groups.Values.OrderByDescending(m => m.Students.Count).ThenBy(m => (int)m.Sample.Type).Take(TopMistakeCount))
+            {
+                var e = m.Sample;
+                string family = string.IsNullOrEmpty(e.FamilyName) || e.FamilyName == e.FamilyType
+                    ? (e.FamilyType ?? "") : e.FamilyName + " / " + e.FamilyType;
+                string names = string.Join("、", m.Students.Take(10)) + (m.Students.Count > 10 ? " …等 " + m.Students.Count + " 人" : "");
+                sheet.AddRow(++rank, m.Students.Count, Pct(m.Students.Count, n), TypeName(e.Type), e.Category, Floor(e), family,
+                             Round(e.X), Round(e.Y), Round(e.Z), e.Detail, names);
+            }
+            return sheet;
+        }
 
         private static string Floor(CompareError e) => string.IsNullOrEmpty(e.Level) ? "未知" : e.Level;
 

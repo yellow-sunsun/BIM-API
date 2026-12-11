@@ -10,5 +10,6 @@
   <ItemGroup>
     <Compile Include="..\..\RevitGradingTool\ComparisonEngine.cs" Link="ComparisonEngine.cs" />
     <Compile Include="..\..\RevitGradingTool\Snapshot.cs" Link="Snapshot.cs" />
+    <Compile Include="..\..\RevitGradingTool\ToleranceSettings.cs" Link="ToleranceSettings.cs" />
   </ItemGroup>
 </Project>

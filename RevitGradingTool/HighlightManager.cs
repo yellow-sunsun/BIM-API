@@ -15,6 +15,11 @@ namespace RevitGradingTool
         private const double FOCUS_FRONT = 1000 * MM;     // 錯誤前方（鏡頭那側）只留 1m，避免外牆擋住
         private const double FOCUS_BELOW = 2500 * MM;     // 錯誤下方 2.5m
         private const double CAMERA_PITCH_DEG = 35;       // 鏡頭往下俯視的角度
+        // 大型構件（繞屋頂一圈的造型牆、樓梯、樓板…）：剖面框水平方向放大到整個構件都看得到
+        // （上下維持原本的切法：上方切掉才看得到構件，柱子放大到整根會被上層樓板蓋住）
+        private const double FOCUS_MARGIN = 500 * MM;       // 構件外圍多留 0.5m
+        private const double FOCUS_FRONT_MARGIN = 100 * MM; // 鏡頭那側只多留 0.1m，避免把外牆包進來擋住
+        private const double FOCUS_MAX_HALF = 30000 * MM;   // 最多放大到錯誤四周 30m
 
         private readonly Document _doc;
         private readonly View _view;   // 標色所在的視圖（3D 視圖）
@@ -35,10 +40,11 @@ namespace RevitGradingTool
             _view = view ?? doc.ActiveView;
         }
 
-        // 標色顏色：紅＝缺少、藍＝多餘、黃＝位置偏移 / 旋轉錯誤、紫＝屬性錯誤
+        // 標色顏色：紅＝缺少、綠＝多餘、黃＝位置偏移 / 旋轉錯誤、紫＝屬性錯誤
+        // （不用藍色：Revit 選取構件時會顯示成藍色，放大到某個錯誤時會選取它，用藍色會分不清）
         // （構件本身不透明；只在另一個模型有的構件，放同形狀的半透明標記）
         private static readonly Color MissingColor = new Color(255, 0, 0);
-        private static readonly Color ExtraColor = new Color(0, 112, 255);
+        private static readonly Color ExtraColor = new Color(0, 176, 80);
         private static readonly Color MoveColor = new Color(255, 255, 0);
         private static readonly Color AttrColor = new Color(160, 32, 240);
         private const int MARKER_TRANSPARENCY = 70;   // 同形狀標記的透明度（0＝不透明、100＝全透明）
@@ -209,8 +215,30 @@ namespace RevitGradingTool
             XYZ right = new XYZ(outward.Y, -outward.X, 0);   // right x outward = Z（右手座標）
             double top = TopCut(err.Category);
 
-            XYZ min = c - right * FOCUS_SIDE - outward * FOCUS_BACK - XYZ.BasisZ * FOCUS_BELOW;
-            XYZ max = c + right * FOCUS_SIDE + outward * FOCUS_FRONT + XYZ.BasisZ * top;
+            // 剖面框範圍（以錯誤為原點：X＝往右、Y＝往外（鏡頭那側）、Z＝往上）
+            double boxMinX = -FOCUS_SIDE, boxMaxX = FOCUS_SIDE;
+            double boxMinY = -FOCUS_BACK, boxMaxY = FOCUS_FRONT;
+            double boxMinZ = -FOCUS_BELOW, boxMaxZ = top;   // 上下不放大
+
+            // 大型構件：錯誤的座標是構件外框的中心，可能根本不在構件上（例如繞屋頂一圈的造型牆，中心是屋頂中間的空地），
+            // 或構件比預設範圍大、靠鏡頭那側被切掉。把剖面框水平方向放大到整個構件都在裡面
+            BoundingBoxXYZ ext = FocusExtent(err);
+            if (ext != null)
+            {
+                double lx0 = double.MaxValue, ly0 = double.MaxValue;
+                double lx1 = double.MinValue, ly1 = double.MinValue;
+                foreach (XYZ p in BoxCorners(ext))
+                {
+                    XYZ d = p - c;
+                    double lx = d.DotProduct(right), ly = d.DotProduct(outward);
+                    lx0 = Math.Min(lx0, lx); lx1 = Math.Max(lx1, lx);
+                    ly0 = Math.Min(ly0, ly); ly1 = Math.Max(ly1, ly);
+                }
+                boxMinX = Math.Max(-FOCUS_MAX_HALF, Math.Min(boxMinX, lx0 - FOCUS_MARGIN));
+                boxMaxX = Math.Min(FOCUS_MAX_HALF, Math.Max(boxMaxX, lx1 + FOCUS_MARGIN));
+                boxMinY = Math.Max(-FOCUS_MAX_HALF, Math.Min(boxMinY, ly0 - FOCUS_MARGIN));
+                boxMaxY = Math.Min(FOCUS_MAX_HALF, Math.Max(boxMaxY, ly1 + FOCUS_FRONT_MARGIN));
+            }
 
             if (v3 != null)
             {
@@ -233,8 +261,8 @@ namespace RevitGradingTool
                     v3.SetSectionBox(new BoundingBoxXYZ
                     {
                         Transform = t,
-                        Min = new XYZ(-FOCUS_SIDE, -FOCUS_BACK, -FOCUS_BELOW),
-                        Max = new XYZ(FOCUS_SIDE, FOCUS_FRONT, top)
+                        Min = new XYZ(boxMinX, boxMinY, boxMinZ),
+                        Max = new XYZ(boxMaxX, boxMaxY, boxMaxZ)
                     });
                     v3.IsSectionBoxActive = true;
 
@@ -255,12 +283,44 @@ namespace RevitGradingTool
             if (uiView != null)
             {
                 // 以錯誤為中心、放大到剖面框大小（四周留一點邊）
-                double r = FOCUS_SIDE * 1.1;
+                double r = Math.Max(Math.Max(-boxMinX, boxMaxX), Math.Max(-boxMinY, boxMaxY)) * 1.1;
                 uiView.ZoomAndCenterRectangle(c - new XYZ(r, r, r), c + new XYZ(r, r, r));
             }
 
             if (select && _errorElements.TryGetValue(err, out ElementId id) && _doc.GetElement(id) != null)
                 uiDoc.Selection.SetElementIds(new List<ElementId> { id });
+        }
+
+        // 放大時要整個框進來的範圍：這個錯誤在這個模型裡的構件（標色的構件或半透明標記）的外框。
+        // 梁、牆這種線狀構件（有定位線）中心就在構件上，維持原本的範圍，回傳 null
+        private BoundingBoxXYZ FocusExtent(CompareError err)
+        {
+            ElementId id;
+            if (!_errorElements.TryGetValue(err, out id)) return null;
+            Element el = _doc.GetElement(id);
+            if (el == null) return null;
+
+            // 標記是照另一個模型的構件做的：用那個構件判斷是不是線狀構件
+            Element src = el;
+            if (_markerIds.Contains(id))
+            {
+                long sid = err.Type == ErrorType.Missing ? err.StdElementId : err.StuElementId;
+                src = (OtherDoc != null && OtherDoc.IsValidObject && sid != 0) ? OtherDoc.GetElement(new ElementId(sid)) : null;
+            }
+            if (src == null || src.Location is LocationCurve) return null;
+            return el.get_BoundingBox(null);
+        }
+
+        private static IEnumerable<XYZ> BoxCorners(BoundingBoxXYZ bb)
+        {
+            Transform t = bb.Transform ?? Transform.Identity;
+            for (int i = 0; i < 8; i++)
+            {
+                yield return t.OfPoint(new XYZ(
+                    (i & 1) == 0 ? bb.Min.X : bb.Max.X,
+                    (i & 2) == 0 ? bb.Min.Y : bb.Max.Y,
+                    (i & 4) == 0 ? bb.Min.Z : bb.Max.Z));
+            }
         }
 
         // 構件只在另一個模型裡有（學生缺少的、學生多畫的）：在這個模型放一個「長得跟那個構件一樣」的半透明標記。

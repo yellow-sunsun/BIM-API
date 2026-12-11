@@ -76,6 +76,8 @@
     <Compile Include="SnapshotCache.cs" />
     <Compile Include="TaPanel.cs" />
     <Compile Include="TaPanelCommand.cs" />
+    <Compile Include="ToleranceSettings.cs" />
+    <Compile Include="ToleranceSettingsStore.cs" />
     <Compile Include="Validation.cs" />
     <Compile Include="XlsxWriter.cs" />
   </ItemGroup>
