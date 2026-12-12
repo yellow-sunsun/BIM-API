@@ -16,7 +16,21 @@ namespace RevitGradingTool
             {
                 if (File.Exists(FilePath))
                 {
-                    var scheme = JsonConvert.DeserializeObject<GradingScheme>(File.ReadAllText(FilePath, Encoding.UTF8));
+                    string json = File.ReadAllText(FilePath, Encoding.UTF8);
+                    var scheme = JsonConvert.DeserializeObject<GradingScheme>(json);
+                    // 舊版設定檔（還沒有分級扣分）：扣分還是舊的預設值（缺少 5、多餘 3、其他 2）就改用新的預設值；
+                    // 助教自己改過的扣分保留，上限、些微錯誤用新的預設值
+                    if (scheme != null && !json.Contains("\"MissingCap\"") &&
+                        scheme.MissingPoints == 5 && scheme.ExtraPoints == 3 && scheme.AttrPoints == 2 &&
+                        scheme.RotationPoints == 2 && scheme.PositionPoints == 2)
+                    {
+                        var d = new GradingScheme();
+                        scheme.MissingPoints = d.MissingPoints;
+                        scheme.ExtraPoints = d.ExtraPoints;
+                        scheme.AttrPoints = d.AttrPoints;
+                        scheme.RotationPoints = d.RotationPoints;
+                        scheme.PositionPoints = d.PositionPoints;
+                    }
                     if (scheme != null && scheme.Validate() == null) return scheme;
                 }
             }

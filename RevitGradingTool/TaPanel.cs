@@ -11,6 +11,10 @@ namespace RevitGradingTool
         public string RvtPath { get; set; }
         public ModelSnapshot Snapshot { get; set; }  // 從 .rvt 直接解析的快照（不必再存成 JSON）
         public List<CompareError> Errors { get; set; } = new List<CompareError>();
+        // 提醒（不扣分），例如樓層名稱打錯；匯出 Excel 時填入
+        public List<string> Notices { get; set; } = new List<string>();
+        // 標準模型中要比對的構件數（完成度用）；匯出 Excel 時填入
+        public int StandardCount { get; set; }
 
         // 各樓層的比對結果快取：切換樓層時不用重新比對（全部樓層的模型很大時要算很久）
         public Dictionary<string, List<CompareError>> ErrorsByFloor { get; } = new Dictionary<string, List<CompareError>>();
@@ -28,6 +32,7 @@ namespace RevitGradingTool
         private Button plagiarismBtn;
         private Button schemeBtn;
         private Button toleranceBtn;
+        private Button scopeBtn;
         private ProgressBar progressBar;   // \u532f\u5165\u3001\u91cd\u65b0\u6bd4\u5c0d\u6642\u986f\u793a\u9032\u5ea6
         private Button prevBtn;
         private Button nextBtn;
@@ -331,25 +336,37 @@ namespace RevitGradingTool
             {
                 Text = "\u5bb9\u5dee\u8a2d\u5b9a",
                 Dock = DockStyle.Fill,
-                Margin = new Padding(2, 0, 0, 0),
+                Margin = new Padding(2, 0, 2, 0),
                 BackColor = System.Drawing.Color.LightSteelBlue
             };
             toleranceBtn.Click += (s, e) => ShowToleranceEditor();
 
-            // 兩個設定按鈕並排一列，不佔面板高度
+            // 比對範圍設定：這一階段不評分的構件（地形、車道、管道間…）不比對，每個標準模型各存一份
+            scopeBtn = new Button
+            {
+                Text = "\u6bd4\u5c0d\u7bc4\u570d\u8a2d\u5b9a",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(2, 0, 0, 0),
+                BackColor = System.Drawing.Color.LightSteelBlue
+            };
+            scopeBtn.Click += (s, e) => ShowScopeEditor();
+
+            // 三個設定按鈕並排一列，不佔面板高度
             var settingsRow = new TableLayoutPanel
             {
                 Dock = DockStyle.Top,
                 Height = 32,
-                ColumnCount = 2,
+                ColumnCount = 3,
                 RowCount = 1,
                 Margin = new Padding(0),
                 Padding = new Padding(0)
             };
-            settingsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            settingsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            settingsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34));
+            settingsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33));
+            settingsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33));
             settingsRow.Controls.Add(schemeBtn, 0, 0);
             settingsRow.Controls.Add(toleranceBtn, 1, 0);
+            settingsRow.Controls.Add(scopeBtn, 2, 0);
 
             // 進度條：平常隱藏，匯入或重新比對時顯示在狀態文字下方
             progressBar = new ProgressBar
@@ -457,6 +474,8 @@ namespace RevitGradingTool
         public void SetStandard(ModelSnapshot standard, string fileName)
         {
             StandardSnapshot = standard;
+            // 這個標準模型（這一階段）的比對範圍；沒設定過就全部比對
+            ComparisonEngine.Scope = ComparisonScopeStore.Load(fileName);
             foreach (var s in Students) s.ErrorsByFloor.Clear();  // 標準模型換了，舊的比對結果作廢
 
             loadStandardBtn.Text = $"\u6a19\u6e96\u6a21\u578b\uff1a{fileName}";
@@ -505,8 +524,10 @@ namespace RevitGradingTool
             List<CompareError> all;
             if (!s.ErrorsByFloor.TryGetValue(ComparisonEngine.ALL_FLOORS, out all))
             {
-                all = new ComparisonEngine().Compare(StandardSnapshot, s.Snapshot, ComparisonEngine.ALL_FLOORS, FloorRanges);
+                var engine = new ComparisonEngine();
+                all = engine.Compare(StandardSnapshot, s.Snapshot, ComparisonEngine.ALL_FLOORS, FloorRanges);
                 s.ErrorsByFloor[ComparisonEngine.ALL_FLOORS] = all;
+                s.Notices = engine.Notices.ToList();   // 提醒（不扣分）跟著全部樓層的比對結果一起算
             }
             return all;
         }
@@ -575,63 +596,34 @@ namespace RevitGradingTool
         // 容差設定：用屬性表編輯一份複本，按「儲存」才套用並存檔，並用新的容差重新比對所有學生
         private void ShowToleranceEditor()
         {
-            var edit = ComparisonEngine.Tolerances.Clone();
-            var form = new Form
-            {
-                Text = "\u5bb9\u5dee\u8a2d\u5b9a\uff08\u5132\u5b58\u5f8c\u6703\u91cd\u65b0\u6bd4\u5c0d\u6240\u6709\u5b78\u751f\uff09",
-                Width = 640,
-                Height = 600,
-                TopMost = true,
-                StartPosition = FormStartPosition.CenterParent
-            };
-            var grid = new PropertyGrid
-            {
-                Dock = DockStyle.Fill,
-                SelectedObject = edit,
-                PropertySort = PropertySort.Categorized,
-                ToolbarVisible = false,
-                HelpVisible = true
-            };
-            var buttons = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Bottom,
-                Height = 46,
-                FlowDirection = FlowDirection.RightToLeft,
-                Padding = new Padding(6)
-            };
-            var saveBtn = new Button { Text = "\u5132\u5b58", Width = 96, Height = 30 };
-            var cancelBtn = new Button { Text = "\u53d6\u6d88", Width = 96, Height = 30 };
-            var resetBtn = new Button { Text = "\u9084\u539f\u9810\u8a2d", Width = 96, Height = 30 };
+            ToleranceSettings edited;
+            if (!ToleranceDialog.Edit(this, ComparisonEngine.Tolerances, out edited)) return;
+            ComparisonEngine.Tolerances = edited;
+            string path = ToleranceSettingsStore.Save(edited);
+            foreach (var st in Students) st.ErrorsByFloor.Clear();   // 容差改了，比對結果全部重算
+            RefreshStudentList();
+            if (path == null)
+                MessageBox.Show(this, "\u5bb9\u5dee\u8a2d\u5b9a\u5df2\u5957\u7528\uff0c\u4f46\u5b58\u6a94\u5931\u6557\uff0c\u4e0b\u6b21\u958b\u555f\u9762\u677f\u6703\u56de\u5230\u539f\u672c\u7684\u8a2d\u5b9a\u3002", "\u5bb9\u5dee\u8a2d\u5b9a");
+        }
 
-            saveBtn.Click += (s, e) =>
+        // 比對範圍設定：儲存後套用到這個標準模型，並重新比對所有學生
+        private void ShowScopeEditor()
+        {
+            if (StandardSnapshot == null)
             {
-                string err = edit.Validate();
-                if (err != null)
-                {
-                    MessageBox.Show(form, err, "\u5bb9\u5dee\u8a2d\u5b9a");
-                    return;
-                }
-                ComparisonEngine.Tolerances = edit;
-                string path = ToleranceSettingsStore.Save(edit);
-                form.Close();
-                foreach (var st in Students) st.ErrorsByFloor.Clear();   // \u5bb9\u5dee\u6539\u4e86\uff0c\u6bd4\u5c0d\u7d50\u679c\u5168\u90e8\u91cd\u7b97
-                RefreshStudentList();
-                if (path == null)
-                    MessageBox.Show(this, "\u5bb9\u5dee\u8a2d\u5b9a\u5df2\u5957\u7528\uff0c\u4f46\u5b58\u6a94\u5931\u6557\uff0c\u4e0b\u6b21\u958b\u555f\u9762\u677f\u6703\u56de\u5230\u539f\u672c\u7684\u8a2d\u5b9a\u3002", "\u5bb9\u5dee\u8a2d\u5b9a");
-            };
-            cancelBtn.Click += (s, e) => form.Close();
-            resetBtn.Click += (s, e) =>
-            {
-                edit = new ToleranceSettings();
-                grid.SelectedObject = edit;
-            };
-
-            buttons.Controls.Add(saveBtn);
-            buttons.Controls.Add(cancelBtn);
-            buttons.Controls.Add(resetBtn);
-            form.Controls.Add(grid);
-            form.Controls.Add(buttons);
-            form.ShowDialog(this);
+                MessageBox.Show(this, "\u8acb\u5148\u9078\u64c7\u6a19\u6e96\u6a21\u578b\u4e26\u532f\u5165\u5b78\u751f\u6a21\u578b\u3002", "\u6bd4\u5c0d\u7bc4\u570d\u8a2d\u5b9a");
+                return;
+            }
+            ComparisonScope edited;
+            if (!ComparisonScopeDialog.Edit(this, StandardFileName, ComparisonEngine.Scope, StandardSnapshot,
+                    Students.Select(st => st.Snapshot), out edited))
+                return;
+            ComparisonEngine.Scope = edited;
+            string path = ComparisonScopeStore.Save(StandardFileName, edited);
+            foreach (var st in Students) st.ErrorsByFloor.Clear();   // 範圍改了，比對結果全部重算
+            RefreshStudentList();
+            if (path == null)
+                MessageBox.Show(this, "\u6bd4\u5c0d\u7bc4\u570d\u5df2\u5957\u7528\uff0c\u4f46\u5b58\u6a94\u5931\u6557\uff0c\u4e0b\u6b21\u9078\u9019\u500b\u6a19\u6e96\u6a21\u578b\u6642\u6703\u56de\u5230\u5168\u90e8\u6bd4\u5c0d\u3002", "\u6bd4\u5c0d\u7bc4\u570d\u8a2d\u5b9a");
         }
 
         // 抄襲檢查（面板按鈕與匯出 Excel 共用）：用全部學生的快照，不受樓層／類別篩選影響
@@ -682,22 +674,25 @@ namespace RevitGradingTool
         }
 
         // 匯出報告用：每位學生「全部樓層、全部類別」的比對結果，不受面板上樓層／類別篩選的影響
+        // 完成度用：標準模型中要比對的構件數（扣掉比對範圍排除的）
+        private int ScoredStandardCount() => StandardSnapshot == null ? 0 :
+            StandardSnapshot.Elements.Count(e => ComparisonEngine.Scope == null || !ComparisonEngine.Scope.Excludes(e));
+
         public List<StudentResult> BuildExportResults()
         {
             var results = new List<StudentResult>();
             if (StandardSnapshot == null) return results;
 
-            var engine = new ComparisonEngine();
             foreach (var s in Students)
             {
                 if (s.Snapshot == null) continue;
-                List<CompareError> all;
-                if (!s.ErrorsByFloor.TryGetValue(ComparisonEngine.ALL_FLOORS, out all))
+                var all = AllErrorsOf(s);
+                results.Add(new StudentResult
                 {
-                    all = engine.Compare(StandardSnapshot, s.Snapshot, ComparisonEngine.ALL_FLOORS, FloorRanges);
-                    s.ErrorsByFloor[ComparisonEngine.ALL_FLOORS] = all;
-                }
-                results.Add(new StudentResult { Name = s.Name, RvtPath = s.RvtPath, Snapshot = s.Snapshot, Errors = all });
+                    Name = s.Name, RvtPath = s.RvtPath, Snapshot = s.Snapshot, Errors = all,
+                    Notices = s.Notices.ToList(),
+                    StandardCount = ScoredStandardCount()
+                });
             }
             return results;
         }
@@ -809,6 +804,7 @@ namespace RevitGradingTool
                     if (todo > 1) ShowProgress($"\u6bd4\u5c0d\u4e2d {done + 1}/{todo}\uff1a{Students[i].Name}", done, todo);
                     errors = engine.Compare(StandardSnapshot, Students[i].Snapshot, floor, FloorRanges);
                     Students[i].ErrorsByFloor[floor] = errors;
+                    if (floor == ComparisonEngine.ALL_FLOORS) Students[i].Notices = engine.Notices.ToList();
                     done++;
                 }
                 if (group != ComparisonEngine.ALL_GROUPS)
@@ -816,7 +812,7 @@ namespace RevitGradingTool
                 Students[i].Errors = errors;
 
                 // 成績用全部樓層、全部類別的錯誤計算，不受篩選影響
-                var score = Scheme.Score(AllErrorsOf(Students[i]));
+                var score = Scheme.Score(AllErrorsOf(Students[i]), ScoredStandardCount());
                 studentListBox.Items.Add(new StudentRow(Students[i].Name, $"\u932f\u8aa4\uff1a{errors.Count} \u500b\uff5c\u6210\u7e3e {score.Display}"));
             }
             ComputeStudentColumns();
@@ -848,6 +844,25 @@ namespace RevitGradingTool
 
             errorDetailBox.Clear();
             errorTextStarts.Clear();
+            // 有設定比對範圍時，先說明排除了哪些構件
+            if (ComparisonEngine.Scope != null && !ComparisonEngine.Scope.IsEmpty)
+                errorDetailBox.AppendText(ComparisonEngine.Scope.PanelNote(StandardSnapshot, SelectedStudent.Snapshot) + "\n");
+            // 提醒（不扣分）：例如樓層名稱打錯、門窗開向不同（跟著全部樓層的比對結果一起算）
+            AllErrorsOf(SelectedStudent);
+            foreach (var note in SelectedStudent.Notices)
+                errorDetailBox.AppendText(note + "\n");
+            // 主要問題：同樣的錯合成一項，先列前 5 項（完整的在 Excel 個人報告「問題摘要」）
+            if (hasErrors)
+            {
+                var issues = IssueSummary.Build(SelectedStudent.Errors, Scheme);
+                errorDetailBox.AppendText("\u4e3b\u8981\u554f\u984c\uff08" + SelectedStudent.Errors.Count + " \u500b\u932f\u8aa4\u5408\u6210 " + issues.Count + " \u4ef6\u4e8b\uff0c\u5148\u4fee\u524d\u9762\u7684\uff09\uff1a\n");
+                foreach (var issue in issues.Take(5))
+                    errorDetailBox.AppendText("  " + issue.Rank + ". " + issue.Title + " \u00d7 " + issue.Count +
+                        (string.IsNullOrEmpty(issue.Floors) ? "" : "\uff08" + issue.Floors + "\uff09") + "\u3000\u2192 \u932f\u8aa4 " + issue.NumberText(5) + "\n");
+                if (issues.Count > 5)
+                    errorDetailBox.AppendText("  \u2026\u5171 " + issues.Count + " \u4ef6\uff0c\u5b8c\u6574\u7684\u5728 Excel \u500b\u4eba\u5831\u544a\u300c\u554f\u984c\u6458\u8981\u300d\n");
+                errorDetailBox.AppendText("\n");
+            }
             if (hasErrors)
                 errorDetailBox.AppendText("\u984f\u8272\uff1a\u7d05\uff1d\u7f3a\u5c11\u3001\u7da0\uff1d\u591a\u9918\u3001\u9ec3\uff1d\u4f4d\u7f6e\u504f\u79fb\uff0f\u65cb\u8f49\u3001\u7d2b\uff1d\u5c6c\u6027\u932f\u8aa4\uff1b\u85cd\u8272\uff1d\u76ee\u524d\u9078\u53d6\u7684\u69cb\u4ef6\uff08\u6b63\u5728\u770b\u7684\u932f\u8aa4\uff09\n\n");
             for (int i = 0; i < SelectedStudent.Errors.Count; i++)
@@ -865,7 +880,8 @@ namespace RevitGradingTool
                 string ids = err.Type == ErrorType.Missing ? $"\u6a19\u6e96 {err.StdElementId}" :
                              err.Type == ErrorType.Extra ? $"\u5b78\u751f {err.StuElementId}" :
                                                            $"\u6a19\u6e96 {err.StdElementId} \u2192 \u5b78\u751f {err.StuElementId}";
-                errorDetailBox.AppendText($"{i + 1}. {icon} {err.Category}\u3000\u6a13\u5c64\uff1a{floor}\u3000\u5143\u4ef6ID\uff1a{ids}\n");
+                string minorTag = Scheme.IsMinor(err) ? "\u3000" + "\uff08\u4e9b\u5fae\u932f\u8aa4\uff0c\u6263\u5206\u8f03\u8f15\uff09" : "";
+                errorDetailBox.AppendText($"{i + 1}. {icon} {err.Category}\u3000\u6a13\u5c64\uff1a{floor}\u3000\u5143\u4ef6ID\uff1a{ids}{minorTag}\n");
                 // 吐槽式文案（第一行）＋正式說明
                 errorDetailBox.AppendText($"  \u300c{ErrorRoast.For(err)}\u300d\n");
                 errorDetailBox.AppendText($"  {err.Detail}\n\n");
@@ -882,7 +898,7 @@ namespace RevitGradingTool
             errorCountLabel.Text = count == 0
                 ? $"\u3010{SelectedStudent.Name}\u3011\u6c92\u6709\u932f\u8aa4"
                 : $"\u3010{SelectedStudent.Name}\u3011\u5171 {count} \u500b\u932f\u8aa4\u3000\u76ee\u524d\u7b2c {currentErrorIndex + 1} \u500b";
-            errorCountLabel.Text += "\u3000\u6210\u7e3e " + Scheme.Score(AllErrorsOf(SelectedStudent)).Display;
+            errorCountLabel.Text += "\u3000\u6210\u7e3e " + Scheme.Score(AllErrorsOf(SelectedStudent), ScoredStandardCount()).Display;
 
             errorDetailBox.SelectAll();
             errorDetailBox.SelectionBackColor = errorDetailBox.BackColor;

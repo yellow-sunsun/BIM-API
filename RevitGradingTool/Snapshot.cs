@@ -59,9 +59,18 @@ namespace RevitGradingTool
             key == Length || key == Width || key == Height || key == Volume;
     }
 
+    // 樓層（名稱、高程 mm）：比對時判斷學生是不是把某一層的高程畫錯（舊快照沒有）
+    public class LevelSnapshot
+    {
+        public long Id { get; set; }
+        public string Name { get; set; }
+        public double Elevation { get; set; }
+    }
+
     public class ModelSnapshot
     {
         public string ModelName { get; set; }
         public List<ElementSnapshot> Elements { get; set; } = new List<ElementSnapshot>();
+        public List<LevelSnapshot> Levels { get; set; } = new List<LevelSnapshot>();
     }
 }

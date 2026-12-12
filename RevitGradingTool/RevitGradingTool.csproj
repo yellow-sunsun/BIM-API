@@ -63,6 +63,9 @@
     <Compile Include="Class1.cs" />
     <Compile Include="CompareCommand.cs" />
     <Compile Include="ComparisonEngine.cs" />
+    <Compile Include="ComparisonScope.cs" />
+    <Compile Include="ComparisonScopeDialog.cs" />
+    <Compile Include="ComparisonScopeStore.cs" />
     <Compile Include="ErrorRoast.cs" />
     <Compile Include="ExcelExporter.cs" />
     <Compile Include="GradingScheme.cs" />
@@ -70,12 +73,15 @@
     <Compile Include="HighlightEvent.cs" />
     <Compile Include="HighlightManager.cs" />
     <Compile Include="ImportTiming.cs" />
+    <Compile Include="LevelCheck.cs" />
+    <Compile Include="IssueSummary.cs" />
     <Compile Include="PlagiarismChecker.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Snapshot.cs" />
     <Compile Include="SnapshotCache.cs" />
     <Compile Include="TaPanel.cs" />
     <Compile Include="TaPanelCommand.cs" />
+    <Compile Include="ToleranceDialog.cs" />
     <Compile Include="ToleranceSettings.cs" />
     <Compile Include="ToleranceSettingsStore.cs" />
     <Compile Include="Validation.cs" />

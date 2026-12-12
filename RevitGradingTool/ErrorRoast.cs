@@ -43,6 +43,9 @@ namespace RevitGradingTool
             return "這份模型需要一點愛，先從缺少的構件開始補起吧。";
         }
 
+        // 樓層高程錯誤（LevelCheck 產生）
+        private static bool IsLevelError(string detail) => detail.StartsWith("【樓層】");
+
         private static string[] MissingLines(string kind, string cat)
         {
             switch (kind)
@@ -96,6 +99,8 @@ namespace RevitGradingTool
 
         private static string[] AttrLines(string kind, string cat, string detail)
         {
+            if (IsLevelError(detail))
+                return new[] { "樓層高程畫錯了，整層樓都跟著搬家。", "這一層的高度跟設計不一樣，樓梯可能會走不到。" };
             if (detail.Contains("翻轉"))
                 return kind == "window"
                     ? new[] { "窗戶裝反了，內外顛倒囉。" }

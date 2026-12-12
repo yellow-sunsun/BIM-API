@@ -39,6 +39,7 @@ namespace RevitGradingTool
             info.AddRow("學生人數", students.Count);
             info.AddRow("比對範圍", "全部樓層、全部類別");
             info.AddRow("容差設定", ComparisonEngine.Tolerances.Describe());
+            info.AddRow("比對範圍設定", ComparisonEngine.Scope == null ? "全部比對（沒有排除任何構件）" : ComparisonEngine.Scope.Describe());
             info.AddRow("個人報告", studentFolder);
             info.AddRow("", "");
             info.AddRow("錯誤類型", "說明");
@@ -47,6 +48,12 @@ namespace RevitGradingTool
             info.AddRow("屬性錯誤", "位置對了，但類型、尺寸、材質、高度、翻轉等設定不同");
             info.AddRow("旋轉錯誤", "位置對了，但方向不同");
             info.AddRow("位置偏移", "同一個構件放錯位置或高度");
+            info.AddRow("些微錯誤", scheme.MinorThreshold > 0
+                ? "位置偏移或尺寸只差一點（超過容差、但差距 ≤ " + ScoreResult.FormatScore(scheme.MinorThreshold) + " mm），" +
+                  "錯誤類型後面標「（些微）」，扣分比做錯輕；扣分輕重：缺少（沒做）＞ 做錯 ＞ 些微錯誤"
+                : "不區分（評分標準的「些微錯誤範圍」設為 0）");
+            info.AddRow("樓層", "樓層高程畫錯：每層算 1 個屬性錯誤，那一層和上下相連的構件換算回正確高度後再比對；" +
+                              "樓層名稱打錯：只提醒、不扣分，構件對應到標準的樓層比對");
             info.AddRow("", "");
             info.AddRow("全班錯誤統計", "每個構件類別各種錯誤的數量、有幾個人錯；下方另列各樓層。給老師上課回饋：哪一類構件最多人畫錯");
             info.AddRow("最多人錯的構件", "同一個標準構件、同一種錯誤有幾個人錯（多餘構件依類型與位置分組），由多到少列出前 " + TopMistakeCount + " 名");
@@ -60,12 +67,14 @@ namespace RevitGradingTool
 
             var summary = new XlsxSheet("全班總覽")
             {
-                ColumnWidths = new double[] { 28, 8, 8, 8, 10, 10, 10, 10, 10, 10, 36, 40, 40 },
+                ColumnWidths = new double[] { 28, 8, 8, 8, 8, 10, 10, 10, 10, 10, 10, 12, 36, 50, 40, 40, 40 },
             };
-            summary.WrapColumns.Add(10);
             summary.WrapColumns.Add(12);
-            summary.AddRow("學生", "分數", "等第", "扣分", "錯誤總數", "缺少構件", "多餘構件", "屬性錯誤", "旋轉錯誤", "位置偏移",
-                           "總評", "個人報告檔名", "抄襲疑慮");
+            summary.WrapColumns.Add(13);
+            summary.WrapColumns.Add(15);
+            summary.WrapColumns.Add(16);
+            summary.AddRow("學生", "分數", "等第", "扣分", "完成度", "錯誤總數", "缺少構件", "多餘構件", "屬性錯誤", "旋轉錯誤", "位置偏移",
+                           "其中些微錯誤", "總評", "主要問題（前 3 項）", "個人報告檔名", "抄襲疑慮", "提醒（不扣分）");
 
             var allErrors = new XlsxSheet("全部錯誤")
             {
@@ -84,21 +93,25 @@ namespace RevitGradingTool
                 var errors = s.Errors ?? new List<CompareError>();
                 string fileName = UniqueFileName(SafeFileName(s.Name) + "_批改報告.xlsx", usedNames);
 
-                var score = scheme.Score(errors);
-                summary.AddRow(s.Name, score.Score, score.Letter, score.TotalDeduction, errors.Count,
+                var score = scheme.Score(errors, s.StandardCount);
+                var issues = IssueSummary.Build(errors, scheme);
+                summary.AddRow(s.Name, score.Score, score.Letter, score.TotalDeduction,
+                    s.StandardCount > 0 ? Math.Round(score.Completeness) + "%" : "", errors.Count,
                     Count(errors, ErrorType.Missing), Count(errors, ErrorType.Extra), Count(errors, ErrorType.WrongAttr),
                     Count(errors, ErrorType.WrongRotation), Count(errors, ErrorType.WrongPosition),
-                    ErrorRoast.Overall(errors.Count), fileName, PlagiarismNote(plagiarism, s.Name));
+                    errors.Count(scheme.IsMinor), ErrorRoast.Overall(errors.Count),
+                    string.Join("\n", issues.Take(3).Select(t => t.Title + " × " + t.Count)), fileName, PlagiarismNote(plagiarism, s.Name),
+                    string.Join("\n", (s.Notices ?? new List<string>()).Select(NoticeText)));
 
                 for (int i = 0; i < errors.Count; i++)
                 {
                     var e = errors[i];
-                    allErrors.AddRow(s.Name, i + 1, TypeName(e.Type), e.Group, e.Category, Floor(e),
+                    allErrors.AddRow(s.Name, i + 1, TypeName(e, scheme), e.Group, e.Category, Floor(e),
                         Math.Round(scheme.DeductionOf(e), 2), ErrorRoast.For(e), e.Detail,
                         Round(e.X), Round(e.Y), Round(e.Z), Id(e.StdElementId), Id(e.StuElementId));
                 }
 
-                XlsxWriter.Save(Path.Combine(studentFolder, fileName), StudentSheets(s, errors, standardName, scheme, score));
+                XlsxWriter.Save(Path.Combine(studentFolder, fileName), StudentSheets(s, errors, standardName, scheme, score, issues));
                 fileCount++;
             }
 
@@ -117,10 +130,12 @@ namespace RevitGradingTool
             };
         }
 
-        // 發給學生的報告：錯誤清單＋摘要
+        // 發給學生的報告：問題摘要（同樣的錯合成一項，先修哪幾件事）＋錯誤清單＋摘要
         private static List<XlsxSheet> StudentSheets(StudentResult s, List<CompareError> errors, string standardName,
-                                                     GradingScheme scheme, ScoreResult score)
+                                                     GradingScheme scheme, ScoreResult score, List<Issue> issues)
         {
+            var problems = IssueSheet(errors, scheme, score, s.StandardCount > 0, issues);
+
             var list = new XlsxSheet("錯誤清單")
             {
                 ColumnWidths = new double[] { 6, 10, 12, 10, 38, 60, 26, 10, 10, 10, 10, 10, 10, 12, 12 },
@@ -137,7 +152,7 @@ namespace RevitGradingTool
             {
                 var e = errors[i];
                 string family = ((e.FamilyName ?? "") + " " + (e.FamilyType ?? "")).Trim();
-                list.AddRow(i + 1, TypeName(e.Type), e.Category, Floor(e), ErrorRoast.For(e), e.Detail, family,
+                list.AddRow(i + 1, TypeName(e, scheme), e.Category, Floor(e), ErrorRoast.For(e), e.Detail, family,
                     Round(e.X), Round(e.Y), Round(e.Z),
                     Round(e.RawStudentX), Round(e.RawStudentY), Round(e.RawStudentZ),
                     Id(e.StdElementId), Id(e.StuElementId));
@@ -146,28 +161,42 @@ namespace RevitGradingTool
                 list.AddRow("", "", "", "", ErrorRoast.Overall(0), "沒有發現錯誤", "");
 
             var sum = new XlsxSheet("摘要") { ColumnWidths = new double[] { 16, 60 } };
+            sum.WrapColumns.Add(1);
             sum.AddRow("項目", "內容");
             sum.AddRow("學生", s.Name);
             sum.AddRow("標準模型", standardName ?? "");
             sum.AddRow("成績", score.Display);
+            if (s.StandardCount > 0)
+                sum.AddRow("完成度", Math.Round(score.Completeness) + "%（標準模型的構件中有畫的比例）" +
+                                     (score.LimitedByCompleteness ? "；分數最多到完成度 × 滿分" : ""));
             foreach (var line in score.Lines)
             {
                 if (line.Count == 0) continue;
-                sum.AddRow("扣分：" + line.TypeName,
+                sum.AddRow("扣分：" + (line.Minor ? "些微錯誤" : line.TypeName),
                     line.Count + " 個 × " + ScoreResult.FormatScore(line.PointsEach) + " 分" +
-                    "（含類別加權、上限）＝ −" + ScoreResult.FormatScore(line.Deduction) + " 分");
+                    "（含類別加權、上限）＝ −" + ScoreResult.FormatScore(line.Deduction) + " 分" +
+                    (line.Minor ? "（位置偏移或尺寸差距 ≤ " + ScoreResult.FormatScore(scheme.MinorThreshold) + " mm）" : ""));
             }
+            if (issues.Count > 0)
+                sum.AddRow("要修的事", issues.Count + " 件（" + errors.Count + " 個錯誤，同樣的錯合成一件，見「問題摘要」）\n" +
+                                      string.Join("\n", issues.Take(5).Select(t => t.Rank + ". " + t.Title + " × " + t.Count)));
             sum.AddRow("錯誤總數", errors.Count);
             sum.AddRow("缺少構件", Count(errors, ErrorType.Missing));
             sum.AddRow("多餘構件", Count(errors, ErrorType.Extra));
             sum.AddRow("屬性錯誤", Count(errors, ErrorType.WrongAttr));
             sum.AddRow("旋轉錯誤", Count(errors, ErrorType.WrongRotation));
             sum.AddRow("位置偏移", Count(errors, ErrorType.WrongPosition));
+            sum.AddRow("其中些微錯誤", errors.Count(scheme.IsMinor));
             sum.AddRow("總評", ErrorRoast.Overall(errors.Count));
+            foreach (var note in s.Notices ?? new List<string>())
+                sum.AddRow("提醒（不扣分）", NoticeText(note));
             sum.AddRow("座標說明", "單位 mm；「在你模型中」是你的模型原本的座標，可用來在 Revit 裡找到該構件");
 
-            return new List<XlsxSheet> { list, sum };
+            return new List<XlsxSheet> { problems, list, sum };
         }
+
+        // 提醒的內容（欄位名稱已經寫「提醒（不扣分）」，去掉重複的開頭）
+        private static string NoticeText(string note) => (note ?? "").Replace("提醒（不扣分）：", "");
 
         // 全班總覽的「抄襲疑慮」欄：這位學生和誰相似
         private static string PlagiarismNote(PlagiarismReport report, string student)
@@ -223,6 +252,31 @@ namespace RevitGradingTool
             return sheet;
         }
 
+        // 問題摘要：同樣的錯合成一項，依「缺少 → 做錯 → 些微」和處數排序，前 5 項標「先修」
+        private static XlsxSheet IssueSheet(List<CompareError> errors, GradingScheme scheme, ScoreResult score,
+                                            bool hasCompleteness, List<Issue> issues)
+        {
+            var sheet = new XlsxSheet("問題摘要") { ColumnWidths = new double[] { 6, 10, 12, 30, 6, 22, 70, 30 } };
+            sheet.WrapColumns.Add(3);
+            sheet.WrapColumns.Add(5);
+            sheet.WrapColumns.Add(6);
+            sheet.WrapColumns.Add(7);
+            sheet.AddRow("順序", "優先", "類型", "問題", "幾處", "樓層", "怎麼改", "對應「錯誤清單」編號");
+            foreach (var t in issues)
+                sheet.AddRow(t.Rank, t.Priority, t.TierName, t.Title, t.Count, t.Floors, t.Hint, t.NumberText());
+            sheet.AddRow("", "", "", "", "", "", "", "");
+            if (errors.Count == 0)
+            {
+                sheet.AddRow("", "", "", "沒有發現錯誤", "", "", "", "");
+                return sheet;
+            }
+            string done = hasCompleteness ? "標準模型的構件你畫了 " + Math.Round(score.Completeness) + "%。" : "";
+            sheet.AddRow("", "說明", "", done + "共 " + errors.Count + " 個錯誤，同樣的錯合成 " + issues.Count + " 件事，" +
+                                         "依影響大小排序（缺少扣得最重、做錯其次、些微錯誤最輕，處數越多越前面）；先修標「先修」的幾件。" +
+                                         "每一處的位置、元件 ID 在「錯誤清單」，用最後一欄的編號對照。", "", "", "", "");
+            return sheet;
+        }
+
         // 這次使用的評分標準（給助教核對，也能附在報告裡讓學生知道怎麼扣分）
         private static XlsxSheet SchemeSheet(GradingScheme scheme)
         {
@@ -233,6 +287,10 @@ namespace RevitGradingTool
                 sheet.AddRow(row);
             return sheet;
         }
+
+        // 錯誤類型；些微錯誤後面標「（些微）」，學生看得出為什麼扣得比較少
+        public static string TypeName(CompareError e, GradingScheme scheme) =>
+            TypeName(e.Type) + (scheme != null && scheme.IsMinor(e) ? "（些微）" : "");
 
         public static string TypeName(ErrorType t)
         {

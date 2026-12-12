@@ -197,6 +197,12 @@ def is_vertical_column(el):
     return isinstance(el, FamilyInstance) and isinstance(el.Location, LocationPoint)
 
 
+def is_square_column(el):
+    """正方形柱（類型名稱例如「40 x 40cm」）：轉 90 度外形完全一樣，批改工具不算旋轉錯誤，旋轉題不能選它。"""
+    m = re.search(u"(\\d+(?:\\.\\d+)?)\\s*[xX\u00d7*]\\s*(\\d+(?:\\.\\d+)?)", family_text(el))
+    return bool(m) and m.group(1) == m.group(2)
+
+
 def is_line_beam(el):
     return isinstance(el.Location, LocationCurve) and isinstance(el.Location.Curve, Line)
 
@@ -305,6 +311,7 @@ def is_sink(e):
 # 種類 → (類別清單, 篩選條件, 找不到時改用的種類)
 CANDIDATES = {
     "col": ([CAT_COL], is_vertical_column, None),
+    "col_rect": ([CAT_COL], lambda e: is_vertical_column(e) and not is_square_column(e), "col"),
     "beam": ([CAT_BEAM], is_line_beam, None),
     "wall": ([CAT_WALL], is_basic_line_wall, None),
     "wall_free": ([CAT_WALL], lambda e: is_basic_line_wall(e) and has_no_inserts(e), None),
@@ -348,7 +355,7 @@ CANDIDATES = {
     "inplace_free": ([CAT_GENERIC, CAT_WALL, CAT_SPECIAL], lambda e: is_in_place(e) and not_joined(e), None),
 }
 
-CAT_LABEL = {"col": u"結構柱", "beam": u"結構構架", "wall": u"牆", "wall_free": u"牆",
+CAT_LABEL = {"col": u"結構柱", "col_rect": u"結構柱(非正方形)", "beam": u"結構構架", "wall": u"牆", "wall_free": u"牆",
              "floor": u"樓板", "door": u"門", "win": u"窗",
              "plumb": u"衛浴設備", "plumb_free": u"衛浴設備", "toilet": u"衛浴設備(馬桶)",
              "toilet_free": u"衛浴設備(馬桶)", "sink": u"衛浴設備(洗手台)", "tub": u"衛浴設備(浴缸)",
@@ -546,7 +553,8 @@ def op_change_type(kind):
 def op_rotate_column(deg):
     def run(doc, rng):
         unlock_constraints(doc)
-        el = pick(doc, rng, "col")
+        # 矩形柱轉 180 度、正方形柱轉 90 度外形都一樣（批改工具不算錯），轉 90 度時只挑非正方形的柱
+        el = pick(doc, rng, "col_rect" if deg % 180 == 90 else "col")
         p = el.Location.Point
         axis = Line.CreateBound(p, p + XYZ.BasisZ)
         r = record(doc, "col", el, u"繞柱心旋轉 %d 度" % deg, u"旋轉錯誤 1")
@@ -603,7 +611,8 @@ def op_flip_door(doc, rng):
         raise SkipVariant(u"沒有可以翻轉的門")
     el = rng.choice(els)
     r = record(doc, "door", el, u"門的開啟方向翻轉（flipFacing）",
-               u"可能抓不到（取決於翻轉後旋轉角是否改變）")
+               u"0 個錯誤（門窗開向不同只提醒、不扣分）")
+    r["n"] = 0
     el.flipFacing()
     return [r]
 

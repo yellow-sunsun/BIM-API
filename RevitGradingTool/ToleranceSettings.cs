@@ -82,31 +82,52 @@ namespace RevitGradingTool
             };
             foreach (var v in values)
             {
-                if (double.IsNaN(v.Item2) || v.Item2 <= 0 || v.Item2 > 100000)
-                    return "「" + v.Item1 + "」要大於 0、小於 100000 mm。";
+                if (double.IsNaN(v.Item2) || v.Item2 < 0 || v.Item2 > 100000)
+                    return "「" + v.Item1 + "」要在 0～100000 mm 之間（0 = 完全一樣才算對）。";
             }
-            if (double.IsNaN(VolumePercent) || VolumePercent <= 0 || VolumePercent > 100)
+            if (double.IsNaN(VolumePercent) || VolumePercent < 0 || VolumePercent > 100)
                 return "「內建族群體積」要在 0～100 % 之間。";
-            if (double.IsNaN(RotationDegrees) || RotationDegrees <= 0 || RotationDegrees >= 180)
-                return "「旋轉角度」要在 0～180 度之間。";
+            if (double.IsNaN(RotationDegrees) || RotationDegrees < 0 || RotationDegrees >= 180)
+                return "「旋轉角度」要在 0～180 度之間（不含 180）。";
             return null;
         }
 
-        public bool IsDefault()
+        public bool IsDefault() => SameValues(new ToleranceSettings());
+
+        // 數值完全相同（常用設定下拉選單用來顯示目前是哪一組）
+        public bool SameValues(ToleranceSettings d) =>
+            d != null && Default == d.Default && Framing == d.Framing && Large == d.Large && Stairs == d.Stairs &&
+            Equipment == d.Equipment && InPlace == d.InPlace && Shape == d.Shape &&
+            VolumePercent == d.VolumePercent && StairStep == d.StairStep &&
+            WidthThickness == d.WidthThickness && Height == d.Height && Other == d.Other &&
+            RotationDegrees == d.RotationDegrees;
+
+        // 內建的「嚴格」：全部 0，完全一樣才算對
+        public static ToleranceSettings Strict() => new ToleranceSettings
         {
-            var d = new ToleranceSettings();
-            return Default == d.Default && Framing == d.Framing && Large == d.Large && Stairs == d.Stairs &&
-                   Equipment == d.Equipment && InPlace == d.InPlace && Shape == d.Shape &&
-                   VolumePercent == d.VolumePercent && StairStep == d.StairStep &&
-                   WidthThickness == d.WidthThickness && Height == d.Height && Other == d.Other &&
-                   RotationDegrees == d.RotationDegrees;
+            Default = 0, Framing = 0, Large = 0, Stairs = 0, Equipment = 0, InPlace = 0,
+            Shape = 0, VolumePercent = 0, StairStep = 0, WidthThickness = 0, Height = 0, Other = 0, RotationDegrees = 0
+        };
+
+        // 比對時實際用的數值：0 換成 0.01（座標、單位換算的浮點誤差不算錯）
+        public const double MinEffective = 0.01;
+        public ToleranceSettings Effective()
+        {
+            Func<double, double> m = v => Math.Max(v, MinEffective);
+            return new ToleranceSettings
+            {
+                Default = m(Default), Framing = m(Framing), Large = m(Large), Stairs = m(Stairs),
+                Equipment = m(Equipment), InPlace = m(InPlace), Shape = m(Shape), VolumePercent = m(VolumePercent),
+                StairStep = m(StairStep), WidthThickness = m(WidthThickness), Height = m(Height), Other = m(Other),
+                RotationDegrees = m(RotationDegrees)
+            };
         }
 
         // 一行說明（Excel 報告的「說明」頁用）
         public string Describe()
         {
             Func<double, string> f = v => v.ToString("0.##", CultureInfo.InvariantCulture);
-            return (IsDefault() ? "預設值：" : "助教自訂：") +
+            return (IsDefault() ? "系統建議：" : SameValues(Strict()) ? "嚴格（0 mm，完全一樣才算對）：" : "助教自訂：") +
                    "位置 柱門窗 " + f(Default) + "、梁 " + f(Framing) + "、牆板 " + f(Large) + "、樓梯 " + f(Stairs) +
                    "、設備 " + f(Equipment) + "、內建族群 " + f(InPlace) + " mm；" +
                    "外形 " + f(Shape) + " mm、體積 " + f(VolumePercent) + " %；級高級深 " + f(StairStep) +

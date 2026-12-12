@@ -44,6 +44,10 @@ namespace RevitGradingTool
             var levels = new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>()
                 .OrderBy(l => l.ProjectElevation).ToList();
 
+            // 樓層高程（mm）：比對時判斷學生是不是把某一層的高程畫錯
+            foreach (var lv in levels)
+                snapshot.Levels.Add(new LevelSnapshot { Id = lv.Id.Value, Name = lv.Name, Elevation = lv.ProjectElevation * FT_TO_MM });
+
             foreach (Element el in new FilteredElementCollector(doc).WhereElementIsNotElementType())
             {
                 if (!ShouldCompare(el)) continue;
@@ -376,6 +380,13 @@ namespace RevitGradingTool
             else if (el is Floor)
             {
                 PutParamMM(snap, el, BuiltInParameter.FLOOR_ATTR_THICKNESS_PARAM, "\u539a\u5ea6");
+                // 外框：樓板分塊方式和標準不同時，用重疊範圍判斷是不是畫同一塊
+                var fbb = el.get_BoundingBox(null);
+                if (fbb != null)
+                {
+                    snap.BoxMinX = fbb.Min.X * FT_TO_MM; snap.BoxMinY = fbb.Min.Y * FT_TO_MM; snap.BoxMinZ = fbb.Min.Z * FT_TO_MM;
+                    snap.BoxMaxX = fbb.Max.X * FT_TO_MM; snap.BoxMaxY = fbb.Max.Y * FT_TO_MM; snap.BoxMaxZ = fbb.Max.Z * FT_TO_MM;
+                }
             }
             else if (el is FamilyInstance fi &&
                      (bic == BuiltInCategory.OST_Doors || bic == BuiltInCategory.OST_Windows))
@@ -389,6 +400,16 @@ namespace RevitGradingTool
                     BuiltInParameter.FAMILY_WIDTH_PARAM, BuiltInParameter.FAMILY_ROUGH_WIDTH_PARAM);
                 PutSizeMM(snap, fi, "\u9ad8\u5ea6", HEIGHT_NAMES, BuiltInParameter.DOOR_HEIGHT, BuiltInParameter.WINDOW_HEIGHT,
                     BuiltInParameter.FAMILY_HEIGHT_PARAM, BuiltInParameter.FAMILY_ROUGH_HEIGHT_PARAM);
+            }
+            else if (el is FamilyInstance sfi && sfi.Symbol?.Family?.IsInPlace != true && !NotSized(bic))
+            {
+                // 衛浴、設備、家具…：記錄實際大小，類型名稱不同但大小一樣時算同一個類型
+                PutSize(el, snap, snap.Rotation);
+            }
+            else if (bic == BuiltInCategory.OST_Ramps)
+            {
+                // 坡道：類型名稱（「行人坡道 (1/10)-薄板厚度 15cm」「Ramp 1」）不同但大小一樣時算同一個類型
+                PutSize(el, snap, 0);
             }
             else if (el is Stairs st)
             {
@@ -466,6 +487,24 @@ namespace RevitGradingTool
             var p = el.get_Parameter(bip);
             if (p == null || !p.HasValue || p.StorageType != StorageType.ElementId) return "";
             return doc.GetElement(p.AsElementId())?.Name ?? "";
+        }
+
+        // 這些類別的類型有自己的尺寸參數或另外比對，不記錄外觀大小
+        private static bool NotSized(BuiltInCategory bic) =>
+            bic == BuiltInCategory.OST_Doors || bic == BuiltInCategory.OST_Windows ||
+            bic == BuiltInCategory.OST_StructuralColumns || bic == BuiltInCategory.OST_Columns ||
+            bic == BuiltInCategory.OST_StructuralFraming || bic == BuiltInCategory.OST_StructuralFoundation;
+
+        // 外觀大小（長、寬、高 mm）：用外框量，長、寬是構件自己的方向（轉 90 度時把外框的 X、Y 對調回來）
+        private static void PutSize(Element el, ElementSnapshot snap, double rotationDeg)
+        {
+            var bb = el.get_BoundingBox(null);
+            if (bb == null) return;
+            double dx = (bb.Max.X - bb.Min.X) * FT_TO_MM, dy = (bb.Max.Y - bb.Min.Y) * FT_TO_MM, dz = (bb.Max.Z - bb.Min.Z) * FT_TO_MM;
+            if (Math.Abs(Math.Sin(rotationDeg * Math.PI / 180.0)) > 0.7071) { double t = dx; dx = dy; dy = t; }
+            snap.Nums["\u5916\u89c0\u9577"] = Math.Round(dx, 1);
+            snap.Nums["\u5916\u89c0\u5bec"] = Math.Round(dy, 1);
+            snap.Nums["\u5916\u89c0\u9ad8"] = Math.Round(dz, 1);
         }
 
         private static void PutParamMM(ElementSnapshot snap, Element el, BuiltInParameter bip, string key)

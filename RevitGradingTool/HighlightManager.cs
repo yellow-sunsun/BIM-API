@@ -160,6 +160,7 @@ namespace RevitGradingTool
                 tx.Start();
                 foreach (var err in WithRelated(errors))
                 {
+                    if (err.CategoryKey == LevelCheck.CategoryKey) continue;   // 樓層高程錯誤沒有構件可以標色
                     XYZ position = new XYZ(err.X * MM, err.Y * MM, err.Z * MM);
                     if (err.Type == ErrorType.Extra)
                         AddMarker(err, position, "\u2b06 \u591a\u9918\u69cb\u4ef6", ExtraColor, err.StuElementId,
@@ -181,6 +182,7 @@ namespace RevitGradingTool
                 tx.Start();
                 foreach (var err in WithRelated(errors))
                 {
+                    if (err.CategoryKey == LevelCheck.CategoryKey) continue;   // 樓層高程錯誤沒有構件可以標色
                     XYZ position = new XYZ(err.RawStudentX * MM, err.RawStudentY * MM, err.RawStudentZ * MM);
                     if (err.Type == ErrorType.Missing)
                         AddMarker(err, position, "\u2b07 \u6b64\u8655\u7f3a\u5c11\u69cb\u4ef6", MissingColor, err.StdElementId,
