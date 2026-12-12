@@ -7,16 +7,17 @@ using System.Text;
 namespace RevitGradingTool
 {
     // 快照快取：學生 .rvt 轉好的快照存成 json，下次匯入時檔案沒變就直接讀 json，不用再開 Revit 檔。
-    // 判斷「檔案沒變」：路徑、檔案大小、修改時間都相同，而且是同一版程式產生的
-    // （每次重新編譯外掛，解析邏輯可能改了，舊快取就自動作廢）。
+    // 判斷「檔案沒變」：路徑、檔案大小、修改時間都相同，而且是同一版解析程式產生的。
+    // 以前用「每次編譯的版本編號」判斷，只要重新建置一次，所有學生檔都要重新開檔轉換（80 份要很久、Revit 也容易吃光記憶體），
+    // 現在改成手動的解析版本：只有 Class1.cs 的解析內容改了才需要改 ParserVersion，其他程式（比對、評分、介面）改了不影響快取。
     public static class SnapshotCache
     {
         private static readonly string CacheDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "RevitGradingTool", "SnapshotCache");
 
-        private static readonly string ParserVersion =
-            typeof(SnapshotCache).Assembly.ManifestModule.ModuleVersionId.ToString();
+        // ★ 改了 Class1.cs 讀取構件的方式（記錄的欄位、位置算法…）時要改這個字串，舊快取才會作廢
+        public const string ParserVersion = "2026-12-12 外觀大小、樓板外框、外框中心";
 
         private class Entry
         {

@@ -38,7 +38,10 @@ namespace RevitGradingTool
                 if (s.Snapshot == null) continue;
                 SaveSnapshot(outDir, s.Name, s.Snapshot);
 
-                var errors = engine.Compare(standard, s.Snapshot);
+                // 面板剛比對過全部樓層就直接用，不重複比對（80 份可省一半時間）
+                List<CompareError> errors;
+                if (!s.ErrorsByFloor.TryGetValue(ComparisonEngine.ALL_FLOORS, out errors))
+                    errors = engine.Compare(standard, s.Snapshot);
                 expected.TryGetValue(s.Name, out var exp);
                 string result;
                 if (exp == null || exp.Count < 0) { result = "答案表沒有預期錯誤數"; unknown++; }

@@ -103,7 +103,7 @@ namespace RevitGradingTool
                 try
                 {
                     var summary = new ExcelExporter().Export(results, dlg.FileName, panel.StandardFileName,
-                        panel.RunPlagiarismCheck(), panel.LastImportTiming, panel.Scheme);
+                        panel.RunPlagiarismCheck(), panel.LastImportTiming, panel.Scheme, panel.SelectedFloor);
                     TaskDialog.Show("\u532f\u51fa\u5b8c\u6210",
                         $"\u5168\u73ed\u7e3d\u89bd\uff1a\n{summary.OverviewPath}\n\n" +
                         $"\u6bcf\u4f4d\u5b78\u751f\u7684\u5831\u544a\uff08{summary.StudentFileCount} \u4efd\uff09\uff1a\n{summary.StudentFolder}");

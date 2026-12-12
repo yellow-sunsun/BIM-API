@@ -50,13 +50,13 @@ namespace RevitGradingTool
         {
             switch (kind)
             {
-                case "column": return new[] { "這根柱子人間蒸發了，上面的樓板現在很緊張。", "柱子去哪了？結構技師已經在路上了。" };
-                case "beam": return new[] { "這根梁請假沒來，樓板只好自己撐著。", "梁不見了，力要往哪裡傳呢？" };
+                case "column": return new[] { "這根柱子人間蒸發了，上面的樓板現在很緊張。", "柱子去哪兒？" };
+                case "beam": return new[] { "這根梁是請假還是翹課了？", "梁不見了，力要往哪裡傳呢？" };
                 case "wall": return new[] { "這面牆不見了，隔壁鄰居打招呼更方便了。", "牆呢？說好的隱私呢？" };
                 case "floor": return new[] { "樓板消失了，上樓請小心腳下。", "這一塊樓板不見了，樓下的人可以直接看到天空。" };
-                case "door": return new[] { "門不見了，大家只能穿牆進出了。", "少了一扇門，這個房間只能用傳送的。" };
+                case "door": return new[] { "門不見了，你創造了一間消失的密室！", "少了一扇門，這個房間的傳送點在哪裡？" };
                 case "window": return new[] { "窗戶不見了，這個房間從此與世隔絕。", "少了一扇窗，採光表示很失望。" };
-                case "stair": return new[] { "樓梯不見了，上樓只能靠攀岩。", "整座樓梯消失了，電梯表示壓力很大。" };
+                case "stair": return new[] { "樓梯不見了，抱石這不就可以派上用場了嗎？", "整座樓梯消失了，電梯表示壓力很大。" };
                 case "railing": return new[] { "欄杆不見了，安全感也跟著不見了。", "扶手消失了，走樓梯請抓緊自己。" };
                 case "plumbing": return new[] { "這個衛浴設備不見了，這間廁所只剩回憶。", "說好的馬桶呢？這間廁所很考驗意志力。" };
                 case "equipment": return new[] { "這件設備不見了，室內設計師正在找它。", "設備人間蒸發了，記得把它放回去。" };

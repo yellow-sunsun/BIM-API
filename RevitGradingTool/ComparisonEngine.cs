@@ -107,8 +107,9 @@ namespace RevitGradingTool
             }
 
             // 樓層篩選
-            var stdElements = FilterByFloor(standard.Elements, selectedFloor, floorRanges);
-            var stuElements = FilterByFloor(student.Elements, selectedFloor, floorRanges);
+            var floorSet = FloorsOf(selectedFloor, floorRanges, standard.Levels);
+            var stdElements = FilterByFloor(standard.Elements, floorSet);
+            var stuElements = FilterByFloor(student.Elements, floorSet);
 
             var filteredStd = new ModelSnapshot { ModelName = standard.ModelName, Elements = stdElements };
             var filteredStu = new ModelSnapshot { ModelName = student.ModelName, Elements = stuElements };
@@ -274,6 +275,7 @@ namespace RevitGradingTool
             // 先列出所有可能的配對（缺少 × 多餘），再從最像的開始配：同類型、方向相同、距離近的優先。
             // 逐一處理時先處理到的構件會搶走別人的（例如同一面牆上兩扇門跟著隔間牆一起移動，一扇被另一扇搶走後變成缺少）
             var removed = new HashSet<CompareError>();
+            var duplicates = DuplicateExtras(extraErrors, filteredStu.Elements, stuById);
             var candidates = new List<(CompareError Missing, CompareError Extra, double Dist, double Cost)>();
             foreach (var missing in missingErrors)
             {
@@ -286,6 +288,7 @@ namespace RevitGradingTool
                 foreach (var extra in extraErrors)
                 {
                     if (KeyOf(extra) != KeyOf(missing)) continue;
+                    if (duplicates.Contains(extra)) continue;
                     bool sameFamily = SameFamilyName(extra.FamilyName, missing.FamilyName);
                     bool sameType = sameFamily && SameTypeName(extra.FamilyType, missing.FamilyType);
 
@@ -313,7 +316,11 @@ namespace RevitGradingTool
                     bool sameShape = ShapedPair(missing, extra, stdById, stuById) &&
                                      SameShape(stdById[missing.StdElementId], stuById[extra.StuElementId]);
 
-                    if (!(dist < radius || sameLine || sameShape)) continue;
+                    // 放錯樓層：同類型、水平位置幾乎一樣（30cm 內），只是高度差了一兩層 → 算 1 個位置（標高）錯誤
+                    bool stacked = sameType && Math.Sqrt(Math.Pow(extra.X - missing.X, 2) + Math.Pow(extra.Y - missing.Y, 2)) <= 300.0 &&
+                                   Math.Abs(extra.Z - missing.Z) <= 7000.0;
+
+                    if (!(dist < radius || sameLine || sameShape || stacked)) continue;
 
                     // 方向不同的排在後面（同一面牆上一扇往左開、一扇往右開，各自配給方向相同的）
                     bool turned = ms != null && !ms.IsLinear && stuById.TryGetValue(extra.StuElementId, out var es) &&
@@ -366,8 +373,8 @@ namespace RevitGradingTool
                     FamilyName = missing.FamilyName,
                     FamilyType = missing.FamilyType,
                     Group = missing.Group,
-                    Detail = PositionDetail(missing, extra),
-                    Magnitude = cand.Dist
+                    Detail = PositionDetail(missing, extra) + RotationNote(missing, extra, stdById, stuById),
+                    Magnitude = RotationNote(missing, extra, stdById, stuById).Length > 0 ? double.NaN : cand.Dist
                 });
             }
 
@@ -387,7 +394,8 @@ namespace RevitGradingTool
             merged = MergeStairRailings(merged, ErrorType.Extra, stuById, filteredStu.Elements);
             var result = MergeJoinedShapes(MergeTypeEdits(MergeColumnDrag(MergeGroupMoves(MergeDependents(merged)), stdById)), stdById);
             // 樓層高程錯誤排在最前面（選了單一樓層時只列那一層的）
-            result.InsertRange(0, levelErrors.Where(e => selectedFloor == ALL_FLOORS || e.Level == selectedFloor));
+            result = DropLevelSideEffects(result, levelErrors, standard.Levels);
+            result.InsertRange(0, levelErrors.Where(e => floorSet == null || floorSet.Contains(e.Level)));
             return result;
         }
 
@@ -544,7 +552,9 @@ namespace RevitGradingTool
         // 判斷「接在柱上」：標準模型中梁的任一端點，水平距離柱中心 1m 內、高度在柱的範圍附近
         private static List<CompareError> MergeColumnDrag(List<CompareError> errors, Dictionary<long, ElementSnapshot> stdById)
         {
-            var cols = errors.Where(e => IsColumnKey(KeyOf(e))).ToList();
+            // 只算「柱本身動了」的錯（偏移、旋轉、尺寸）：多出來的柱（例如原地重複一根）不會拉動梁，梁自己的錯照算
+            var cols = errors.Where(e => IsColumnKey(KeyOf(e)) &&
+                (e.Type == ErrorType.WrongPosition || e.Type == ErrorType.WrongRotation || e.Type == ErrorType.WrongAttr)).ToList();
             if (cols.Count == 0) return errors;
 
             var result = new List<CompareError>(errors);
@@ -841,6 +851,82 @@ namespace RevitGradingTool
                 string.Join("\uff1b", msgs) + $"\uff1b\u4f4d\u7f6e\u4e5f\u5dee\u4e86 {dist:F0} mm");
         }
 
+        // 配成位置偏移的兩個構件方向也不同（例如馬桶繞插入點轉了 180 度，中心跟著移動）：說明裡補一句，不另算錯誤
+        private static string RotationNote(CompareError missing, CompareError extra,
+            Dictionary<long, ElementSnapshot> stdById, Dictionary<long, ElementSnapshot> stuById)
+        {
+            if (!stdById.TryGetValue(missing.StdElementId, out var s) || !stuById.TryGetValue(extra.StuElementId, out var t)) return "";
+            if (s.IsLinear || t.IsLinear || !OrientationDiffers(s, t, out _)) return "";
+            return $"\uff1b\u65b9\u5411\u4e5f\u4e0d\u540c\uff1a\u65cb\u8f49\u89d2\u5ea6\u61c9\u70ba {s.Rotation:F1}\u00b0\uff0c\u5b78\u751f\u7684\u662f {t.Rotation:F1}\u00b0";
+        }
+
+        // 原地重複放的構件（和另一個同類型的學生構件位置完全一樣）就是「重複」，不拿去配附近缺少的構件
+        // （例如上一層的樓梯被刪、下一層的樓梯又原地多放一座，不是「樓梯放錯樓層」）。
+        // 同一處好幾個都是多餘的（整組搬走又重複），留一個可以配
+        private static HashSet<CompareError> DuplicateExtras(List<CompareError> extraErrors, List<ElementSnapshot> stuElements,
+            Dictionary<long, ElementSnapshot> stuById)
+        {
+            var result = new HashSet<CompareError>();
+            if (extraErrors.Count == 0) return result;
+            var extraIds = new HashSet<long>(extraErrors.Select(e => e.StuElementId));
+            var groups = new Dictionary<string, List<ElementSnapshot>>();
+            foreach (var el in stuElements)
+            {
+                string k = el.CategoryKey + "|" + el.FamilyName + "|" + el.FamilyType;
+                if (!groups.TryGetValue(k, out var list)) groups[k] = list = new List<ElementSnapshot>();
+                list.Add(el);
+            }
+            foreach (var ex in extraErrors)
+            {
+                if (!stuById.TryGetValue(ex.StuElementId, out var el)) continue;
+                if (!groups.TryGetValue(el.CategoryKey + "|" + el.FamilyName + "|" + el.FamilyType, out var same)) continue;
+                foreach (var o in same)
+                    if (o.Id != el.Id && (!extraIds.Contains(o.Id) || o.Id < el.Id) && SamePlace(el, o)) { result.Add(ex); break; }
+            }
+            return result;
+        }
+
+        private static bool SamePlace(ElementSnapshot a, ElementSnapshot b)
+        {
+            const double tol = 50.0;
+            if (Math.Abs(a.X - b.X) > tol || Math.Abs(a.Y - b.Y) > tol || Math.Abs(a.Z - b.Z) > tol) return false;
+            if (!a.IsLinear || !b.IsLinear) return a.IsLinear == b.IsLinear;
+            bool Near(double x1, double y1, double x2, double y2) => Math.Abs(x1 - x2) <= tol && Math.Abs(y1 - y2) <= tol;
+            return (Near(a.StartX, a.StartY, b.StartX, b.StartY) && Near(a.EndX, a.EndY, b.EndX, b.EndY)) ||
+                   (Near(a.StartX, a.StartY, b.EndX, b.EndY) && Near(a.EndX, a.EndY, b.StartX, b.StartY));
+        }
+
+        // 樓層高程錯連帶的牆高差：牆的頂部或底部接在移動過的樓層上，牆高剛好差這一層移動的量
+        // （頂部約束有偏移時，前面依樓層換算可能沒換到）→ 是樓層造成的，不另外算，記在那一層的樓層錯誤說明裡
+        private static List<CompareError> DropLevelSideEffects(List<CompareError> errors, List<CompareError> levelErrors,
+            List<LevelSnapshot> levels)
+        {
+            if (levelErrors == null || levelErrors.Count == 0 || levels == null || levels.Count == 0) return errors;
+            var delta = new Dictionary<string, double>();
+            foreach (var le in levelErrors)
+                if (!string.IsNullOrEmpty(le.Level)) delta[le.Level] = le.StudentZ - le.Z;
+            var order = levels.OrderBy(l => l.Elevation).Select(l => l.Name).ToList();
+            string Above(string lv) { int i = order.IndexOf(lv); return i >= 0 && i + 1 < order.Count ? order[i + 1] : null; }
+
+            var result = new List<CompareError>(errors);
+            var counts = new Dictionary<string, int>();
+            foreach (var e in errors)
+            {
+                if (e.Type != ErrorType.WrongAttr || e.DiffKeys == null || e.DiffKeys.Count == 0 ||
+                    !e.DiffKeys.All(k => k == WALL_HEIGHT_KEY) || double.IsNaN(e.Magnitude)) continue;
+                string cause = null;
+                foreach (var lv in new[] { e.Level, Above(e.Level) })
+                    if (lv != null && delta.TryGetValue(lv, out double d) && Math.Abs(Math.Abs(d) - e.Magnitude) <= 1.0) { cause = lv; break; }
+                if (cause == null) continue;
+                result.Remove(e);
+                counts[cause] = (counts.TryGetValue(cause, out int n) ? n : 0) + 1;
+            }
+            foreach (var le in levelErrors)
+                if (le.Level != null && counts.TryGetValue(le.Level, out int n))
+                    le.Detail += $"\uff1b\u53e6\u5916 {n} \u9762\u7246\u63a5\u5728\u9019\u4e00\u5c64\uff0c\u7246\u9ad8\u8ddf\u8457\u6539\u8b8a\uff0c\u4e5f\u4e0d\u53e6\u5916\u7b97";
+            return result;
+        }
+
         private static bool HasBoxXY(ElementSnapshot e) => e != null && e.BoxMaxX > e.BoxMinX && e.BoxMaxY > e.BoxMinY;
 
         private static double AreaXY(ElementSnapshot e) => (e.BoxMaxX - e.BoxMinX) * (e.BoxMaxY - e.BoxMinY);
@@ -1062,6 +1148,9 @@ namespace RevitGradingTool
             return sum;
         }
 
+        private static bool IsStubWall(ElementSnapshot e) =>
+            KeyOf(e) == "OST_Walls" && HasNum(e, THICK_KEY) && TryAxis(e, out _, out _, out double len) && len < 2 * e.Nums[THICK_KEY];
+
         private static double Length(ElementSnapshot e) => TryAxis(e, out _, out _, out double len) ? len : 0;
 
         // 兩面牆在同一直線上（平行 2° 內、側向距離在牆厚或 15cm 內、底部高度差 30cm 內、厚度相同）時重疊的長度；
@@ -1197,14 +1286,44 @@ namespace RevitGradingTool
             return 180;
         }
 
-        private List<ElementSnapshot> FilterByFloor(List<ElementSnapshot> elements,
-            string selectedFloor,
-            Dictionary<string, (double MinZ, double MaxZ)> floorRanges)
+        private static List<ElementSnapshot> FilterByFloor(List<ElementSnapshot> elements, HashSet<string> floorSet)
         {
-            if (selectedFloor == ALL_FLOORS)
+            if (floorSet == null)
                 return new List<ElementSnapshot>(elements);
 
-            return elements.FindAll(el => el.Level == selectedFloor);
+            return elements.FindAll(el => floorSet.Contains(el.Level ?? ""));
+        }
+
+        // 樓層範圍：「B1～FL3」＝由下往上 B1 到 FL3 的每一層（分階段作業用同一個標準模型時，只比對、只評分這幾層）
+        public const string FLOOR_RANGE_SEP = "\uff5e";   // ～
+
+        // 依高程由下往上排樓層（快照有樓層高程就用高程，舊快照用構件的高度）
+        public static List<string> OrderFloors(IEnumerable<string> floors,
+            Dictionary<string, (double MinZ, double MaxZ)> floorRanges, List<LevelSnapshot> levels)
+        {
+            double Elev(string f)
+            {
+                var lv = levels?.FirstOrDefault(l => l.Name == f);
+                if (lv != null) return lv.Elevation;
+                if (floorRanges != null && floorRanges.TryGetValue(f, out var r)) return r.MinZ + 300;
+                return 0;
+            }
+            return floors.Distinct().OrderBy(Elev).ThenBy(f => f, StringComparer.Ordinal).ToList();
+        }
+
+        // 選的樓層包含哪幾層；全部樓層回傳 null
+        public static HashSet<string> FloorsOf(string selectedFloor,
+            Dictionary<string, (double MinZ, double MaxZ)> floorRanges, List<LevelSnapshot> levels)
+        {
+            if (string.IsNullOrEmpty(selectedFloor) || selectedFloor == ALL_FLOORS) return null;
+            int sep = selectedFloor.IndexOf(FLOOR_RANGE_SEP, StringComparison.Ordinal);
+            if (sep < 0 || floorRanges == null) return new HashSet<string> { selectedFloor };
+            string from = selectedFloor.Substring(0, sep), to = selectedFloor.Substring(sep + FLOOR_RANGE_SEP.Length);
+            var order = OrderFloors(floorRanges.Keys, floorRanges, levels);
+            int a = order.IndexOf(from), b = order.IndexOf(to);
+            if (a < 0 || b < 0) return new HashSet<string> { selectedFloor };
+            if (a > b) { int t = a; a = b; b = t; }
+            return new HashSet<string>(order.Skip(a).Take(b - a + 1));
         }
 
         private XYZOffset CalcOffset(ModelSnapshot standard, ModelSnapshot student)
@@ -1533,8 +1652,13 @@ namespace RevitGradingTool
             return string.Join(" ", words);
         }
 
+        // 族群名稱：寫法、中英文版、重複載入時 Revit 自動加的編號（「混凝土樑-矩形1」＝「混凝土樑-矩形」）不算不同
         public static bool SameFamilyName(string a, string b) =>
-            NormalizeName(a) == NormalizeName(b) || FamilyKey(a) == FamilyKey(b);
+            NormalizeName(a) == NormalizeName(b) || FamilyKey(a) == FamilyKey(b) ||
+            FamilyKey(StripFamilyCopy(a)) == FamilyKey(StripFamilyCopy(b));
+
+        private static string StripFamilyCopy(string s) =>
+            Regex.Replace(StripCopyNumber(s), @"(?<=[\p{L}])\d+$", "");
 
         // 名稱的寫法差異不算錯（個人習慣）：大小寫、空白、「x / X / \u00d7 / *」、數字後面的 cm、mm
         //   例：「35 x 60cm」「35x60」「35*60cm」都是同一個類型
@@ -1588,17 +1712,28 @@ namespace RevitGradingTool
         // 尺寸相同、其他字詞相同（或有一邊只寫尺寸）就是同一個類型
         private static bool SameDims(string a, string b, bool anyOrder)
         {
-            var da = Dims(a, out string wa);
-            var db = Dims(b, out string wb);
+            var da = Dims(a, out string wa, out bool ua);
+            var db = Dims(b, out string wb, out bool ub);
             if (da.Count == 0 || da.Count != db.Count) return false;
             if (wa != wb && wa.Length > 0 && wb.Length > 0) return false;
-            if (anyOrder) { da.Sort(); db.Sort(); }
-            for (int i = 0; i < da.Count; i++)
-                if (Math.Abs(da[i] - db[i]) > 0.5) return false;
+            if (DimsMatch(da, db, anyOrder)) return true;
+            // 一邊沒寫單位（「40 x 70」）、另一邊有寫（「_40*70cm」）：沒寫單位的當成公分
+            if (ua && !ub) return DimsMatch(da, db.Select(v => v * 10).ToList(), anyOrder);
+            if (ub && !ua) return DimsMatch(da.Select(v => v * 10).ToList(), db, anyOrder);
+            return false;
+        }
+
+        private static bool DimsMatch(List<double> a, List<double> b, bool anyOrder)
+        {
+            var x = new List<double>(a);
+            var y = new List<double>(b);
+            if (anyOrder) { x.Sort(); y.Sort(); }
+            for (int i = 0; i < x.Count; i++)
+                if (Math.Abs(x[i] - y[i]) > 0.5) return false;
             return true;
         }
 
-        private static List<double> Dims(string s, out string words)
+        private static List<double> Dims(string s, out string words, out bool hasUnit)
         {
             string t = Regex.Replace(UsageFree(s), "[\u00d7*\uff0a]", "x");
             var ms = Regex.Matches(t, @"(\d+(?:\.\d+)?)\s*(mm|cm)?");
@@ -1611,10 +1746,12 @@ namespace RevitGradingTool
             }
             // 沒寫單位的數字用後面最近一個有寫的單位（「72 x 123 cm」的 72 也是 cm）
             string next = null;
+            hasUnit = false;
             for (int i = values.Count - 1; i >= 0; i--)
             {
                 if (units[i] != null) next = units[i];
                 else units[i] = next;
+                if (units[i] != null) hasUnit = true;
                 if (units[i] == "cm") values[i] *= 10;
             }
             // 尺寸之間的「x」不算字詞
@@ -1626,6 +1763,7 @@ namespace RevitGradingTool
         private static readonly string FAMILY_KEY = "\u65cf\u7fa4";    // 族群
         private static readonly string THICK_KEY = "\u539a\u5ea6";     // 厚度
         private static readonly string HEIGHT_KEY = "\u9ad8\u5ea6";    // 高度
+        private static readonly string WALL_HEIGHT_KEY = "\u7246\u9ad8";   // 牆高
         private static readonly string TYPE_KEY = "\u985e\u578b";      // 類型
         private static readonly string DRAW_KEY = "\u756b\u6cd5";      // 畫法
         private static readonly string WIDTH_KEY = "\u5bec\u5ea6";     // 寬度
@@ -1656,6 +1794,8 @@ namespace RevitGradingTool
         {
             flipNote = null;
             double tol = T.RotationDegrees;
+            // 很短的牆（長度不到厚度的 2 倍，像一小塊牆墩）：畫的方向看不出差別，不算旋轉錯誤（長度、厚度不同照常算）
+            if (IsStubWall(std) || IsStubWall(stu)) return false;
             if (!HasFlips(std) || !HasFlips(stu))
             {
                 // 柱換了類型（例如標準 40 x 70、學生 70 x 40 轉 90 度擺）：只算類型錯誤，不另算旋轉

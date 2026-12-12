@@ -165,6 +165,13 @@ namespace RevitGradingTool
                     {
                         try { doc.Close(false); } catch { }
                     }
+                    doc = null;
+                    // 一次開關很多個 Revit 檔時，定期釋放記憶體，避免 Revit 越跑越慢、當掉
+                    if ((i + 1) % 10 == 0)
+                    {
+                        GC.Collect();
+                        GC.WaitForPendingFinalizers();
+                    }
                 }
 
                 st.TotalSeconds = studentSw.Elapsed.TotalSeconds;

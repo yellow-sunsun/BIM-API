@@ -20,7 +20,7 @@ namespace RevitGradingTool
     {
         public ExportSummary Export(List<StudentResult> students, string overviewPath, string standardName = null,
                                     PlagiarismReport plagiarism = null, ImportTiming timing = null,
-                                    GradingScheme scheme = null)
+                                    GradingScheme scheme = null, string floorScope = null)
         {
             if (students == null) students = new List<StudentResult>();
             if (scheme == null) scheme = new GradingScheme();
@@ -37,7 +37,9 @@ namespace RevitGradingTool
             info.AddRow("匯出時間", DateTime.Now.ToString("yyyy/MM/dd HH:mm"));
             info.AddRow("標準模型", standardName ?? "");
             info.AddRow("學生人數", students.Count);
-            info.AddRow("比對範圍", "全部樓層、全部類別");
+            info.AddRow("比對範圍", string.IsNullOrEmpty(floorScope) || floorScope == ComparisonEngine.ALL_FLOORS
+                ? "全部樓層、全部類別"
+                : "樓層：" + floorScope + "（只比對、只評分這些樓層；完成度也只算這些樓層的構件）");
             info.AddRow("容差設定", ComparisonEngine.Tolerances.Describe());
             info.AddRow("比對範圍設定", ComparisonEngine.Scope == null ? "全部比對（沒有排除任何構件）" : ComparisonEngine.Scope.Describe());
             info.AddRow("個人報告", studentFolder);

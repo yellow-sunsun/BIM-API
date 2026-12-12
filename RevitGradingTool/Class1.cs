@@ -36,6 +36,7 @@ namespace RevitGradingTool
         }
 
         // 讀取模型中所有「實體構件」（排除註解、草圖線、材料、樓層、相機等）
+        // ★ 改了這裡讀取的內容時，記得改 SnapshotCache.ParserVersion，舊的快照快取才會重新轉換
         public static ModelSnapshot ParseDocument(Document doc)
         {
             var snapshot = new ModelSnapshot { ModelName = doc.Title };
@@ -405,6 +406,16 @@ namespace RevitGradingTool
             {
                 // 衛浴、設備、家具…：記錄實際大小，類型名稱不同但大小一樣時算同一個類型
                 PutSize(el, snap, snap.Rotation);
+                // 位置改用外框中心：這些族群的插入點常在角落（例如浴缸），轉 180 度放在同一個位置時插入點會差一整個浴缸，
+                // 用插入點比會變成「缺少＋多餘」
+                var cbb = el.get_BoundingBox(null);
+                if (cbb != null)
+                {
+                    snap.BoxMinX = cbb.Min.X * FT_TO_MM; snap.BoxMinY = cbb.Min.Y * FT_TO_MM; snap.BoxMinZ = cbb.Min.Z * FT_TO_MM;
+                    snap.BoxMaxX = cbb.Max.X * FT_TO_MM; snap.BoxMaxY = cbb.Max.Y * FT_TO_MM; snap.BoxMaxZ = cbb.Max.Z * FT_TO_MM;
+                    snap.X = (snap.BoxMinX + snap.BoxMaxX) / 2;
+                    snap.Y = (snap.BoxMinY + snap.BoxMaxY) / 2;
+                }
             }
             else if (bic == BuiltInCategory.OST_Ramps)
             {

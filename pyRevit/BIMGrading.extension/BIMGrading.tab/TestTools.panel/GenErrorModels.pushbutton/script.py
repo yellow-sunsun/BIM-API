@@ -1314,6 +1314,89 @@ def op_random_combo(count):
     return run
 
 
+# 「全部錯誤各一個」不做這些：對照組、整棟偏移、改類型內容／材質（影響很多構件）、其他綜合題、只改名稱（0 個錯誤）
+ALL_ONCE_EXCLUDE = (u"00_", u"26_", u"27_", u"39_", u"54_", u"55_", u"60_", u"61_", u"62_", u"63_", u"64_",
+                    u"65_", u"66_", u"67_", u"68_", u"69_", u"70_", u"71_", u"72_", u"78_")
+
+
+def all_levels(doc):
+    return sorted(FilteredElementCollector(doc).OfClass(Level).ToElements(), key=lambda l: l.Elevation)
+
+
+def middle_levels(doc):
+    """上下都還有樓層的中間樓層（改它的高程，上下相連的構件才會跟著變）。"""
+    levels = all_levels(doc)
+    return levels[1:-1] or levels
+
+
+def op_all_once(doc, rng):
+    """每一種錯誤各做一個，放在同一個模型（綜合驗證用）。依清單順序做，不抽籤：
+    每個錯誤包在 SubTransaction 裡，改到前面錯誤改過的構件、或會連帶移動其他構件的就回復、跳過那一種。
+    最後再加兩個樓層的錯：一層名稱改掉（只提醒、不扣分）、另一層高程 +100 mm（1 個錯誤）。"""
+    pool = [(n, op) for n, op in VARIANTS if not n.startswith(ALL_ONCE_EXCLUDE)]
+    recs, skipped = [], []
+    base_ids = set(eid(e) for e in FilteredElementCollector(doc).WhereElementIsNotElementType())
+    touched = set()
+    for name, op in pool:
+        before = compared_positions(doc)
+        sizes = inplace_sizes(doc)
+        sub = SubTransaction(doc)
+        sub.Start()
+        try:
+            got = op(doc, rng)
+            doc.Regenerate()
+            targets = set(r["id"] for r in got if r.get("id") not in (None, u""))
+            if any(k in touched or k not in base_ids for k in targets):
+                sub.RollBack()
+                skipped.append(u"%s（構件已被前面的錯誤改過）" % name)
+                continue
+            moved, _ = side_effects(doc, before, targets, sizes)
+            if moved:
+                sub.RollBack()
+                skipped.append(u"%s（會連帶移動其他構件）" % name)
+                continue
+            sub.Commit()
+        except Exception as ex:
+            if sub.HasStarted() and not sub.HasEnded():
+                sub.RollBack()
+            skipped.append(u"%s（%s）" % (name, ex))
+            continue
+        touched |= targets
+        for r in got:
+            r["detail"] = u"[%s] %s" % (name, r["detail"])
+        recs.extend(got)
+
+    # 樓層：名稱打錯（只提醒）＋另一層高程錯（每層算 1 個錯誤，構件換算回正確高度後照常比對）
+    mids = middle_levels(doc)
+    if len(mids) >= 2:
+        lv_name, lv_elev = mids[0], mids[len(mids) // 2]
+        try:
+            old = lv_name.Name
+            lv_name.Name = old + u"_改名"
+            recs.append({"cat": u"樓層", "id": eid(lv_name), "level": old, "x": 0, "y": 0, "z": lv_name.Elevation * 304.8,
+                         "detail": u"[樓層名稱錯] %s 改名為 %s" % (old, lv_name.Name),
+                         "expect": u"0 個錯誤（樓層名稱不同只提醒、不扣分）", "n": 0})
+        except Exception as ex:
+            skipped.append(u"樓層名稱錯（%s）" % ex)
+        try:
+            z0 = lv_elev.Elevation
+            lv_elev.Elevation = z0 + 100.0 / 304.8
+            doc.Regenerate()
+            recs.append({"cat": u"樓層", "id": eid(lv_elev), "level": lv_elev.Name, "x": 0, "y": 0, "z": z0 * 304.8,
+                         "detail": u"[樓層高程錯] %s 的高程 +100 mm（上下相連的構件跟著變，批改時換算回來）" % lv_elev.Name,
+                         "expect": u"屬性錯誤 1（樓層高程）", "n": 1})
+        except Exception as ex:
+            skipped.append(u"樓層高程錯（%s）" % ex)
+
+    if skipped:
+        print(u"全部錯誤各一個：跳過 %d 種" % len(skipped))
+        for s in skipped:
+            print(u"  " + s)
+    if not recs:
+        raise SkipVariant(u"一種錯誤都做不出來")
+    return recs
+
+
 def op_combo(*ops):
 
     def run(doc, rng):
@@ -1652,6 +1735,8 @@ VARIANTS = [
     (u"75_造型牆重複", op_copy("grc", 0, 0)),
     (u"76_造型牆放錯樓層", op_in_place_down_level),
     (u"77_造型牆轉90度", op_rotate_in_place(90)),
+    # 最後總驗證：上面每一種錯誤各一個＋樓層名稱錯（提醒）＋樓層高程錯，全部放在同一個模型
+    (u"78_全部錯誤各一個", op_all_once),
 ]
 
 
@@ -1813,7 +1898,8 @@ def try_once(doc, name, op, rng):
     """在一個交易裡做一次修改。成功回傳記錄，失敗回傳 (None, 錯誤訊息)；文件會回到原狀。
     單一錯誤的變體若連帶移動了其他構件（例如鎖在一起的牆被一起拖走），整筆回復、換別的構件重試，
     確保答案表寫幾個錯誤，模型就只有幾個地方不同。"""
-    check_side = not name.startswith(u"26_")   # 整棟偏移本來就會移動所有構件
+    # 整棟偏移本來就會移動所有構件；「全部錯誤各一個」每種錯誤自己檢查過，最後的樓層高程錯本來就會移動構件
+    check_side = not name.startswith((u"26_", u"78_"))
     strict = not name.startswith(COMBO_PREFIXES)
     before = compared_positions(doc) if check_side else None
     sizes = inplace_sizes(doc) if check_side else None

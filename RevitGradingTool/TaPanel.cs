@@ -44,6 +44,24 @@ namespace RevitGradingTool
 
         public ModelSnapshot StandardSnapshot { get; private set; }
         public List<StudentResult> Students { get; private set; } = new List<StudentResult>();
+
+        // 比對失敗的學生（模型有問題時）：只有那位顯示失敗原因，其他學生照常
+        private readonly Dictionary<StudentResult, string> compareFailures = new Dictionary<StudentResult, string>();
+
+        private List<CompareError> SafeCompare(ComparisonEngine engine, StudentResult s, string floor)
+        {
+            try
+            {
+                var result = engine.Compare(StandardSnapshot, s.Snapshot, floor, FloorRanges);
+                compareFailures.Remove(s);
+                return result;
+            }
+            catch (Exception ex)
+            {
+                compareFailures[s] = ex.Message;
+                return new List<CompareError>();
+            }
+        }
         public StudentResult SelectedStudent { get; private set; }
 
         // 評分標準：助教在「評分標準設定」修改，存在「文件\BIM批改系統\評分標準.json」
@@ -484,8 +502,12 @@ namespace RevitGradingTool
             floorCombo.Items.Clear();
             floorCombo.Items.Add("\u5168\u90e8\u6a13\u5c64");
             FloorRanges = AnalyzeFloors(StandardSnapshot);
-            foreach (var floor in FloorRanges.Keys)
+            var floors = ComparisonEngine.OrderFloors(FloorRanges.Keys, FloorRanges, StandardSnapshot.Levels);
+            foreach (var floor in floors)
                 floorCombo.Items.Add(floor);
+            // 樓層範圍（由最下層累計到某一層）：分階段作業用同一個標準模型，只比對、只評分到這一層
+            for (int k = 1; k < floors.Count; k++)
+                floorCombo.Items.Add(floors[0] + ComparisonEngine.FLOOR_RANGE_SEP + floors[k]);
             floorCombo.SelectedIndex = 0;  // 會觸發 RefreshStudentList，此時學生清單還是舊的
         }
 
@@ -525,7 +547,7 @@ namespace RevitGradingTool
             if (!s.ErrorsByFloor.TryGetValue(ComparisonEngine.ALL_FLOORS, out all))
             {
                 var engine = new ComparisonEngine();
-                all = engine.Compare(StandardSnapshot, s.Snapshot, ComparisonEngine.ALL_FLOORS, FloorRanges);
+                all = SafeCompare(engine, s, ComparisonEngine.ALL_FLOORS);
                 s.ErrorsByFloor[ComparisonEngine.ALL_FLOORS] = all;
                 s.Notices = engine.Notices.ToList();   // 提醒（不扣分）跟著全部樓層的比對結果一起算
             }
@@ -673,10 +695,31 @@ namespace RevitGradingTool
             form.ShowDialog(this);
         }
 
-        // 匯出報告用：每位學生「全部樓層、全部類別」的比對結果，不受面板上樓層／類別篩選的影響
+        // 匯出報告用：每位學生「選的樓層（或樓層範圍）、全部類別」的比對結果，不受類別篩選影響
         // 完成度用：標準模型中要比對的構件數（扣掉比對範圍排除的）
-        private int ScoredStandardCount() => StandardSnapshot == null ? 0 :
-            StandardSnapshot.Elements.Count(e => ComparisonEngine.Scope == null || !ComparisonEngine.Scope.Excludes(e));
+        //   只算選的樓層（或樓層範圍）
+        private int ScoredStandardCount()
+        {
+            if (StandardSnapshot == null) return 0;
+            var floors = ComparisonEngine.FloorsOf(SelectedFloor, FloorRanges, StandardSnapshot.Levels);
+            return StandardSnapshot.Elements.Count(e => (floors == null || floors.Contains(e.Level ?? "")) &&
+                                                        (ComparisonEngine.Scope == null || !ComparisonEngine.Scope.Excludes(e)));
+        }
+
+        // 評分用的錯誤：選的樓層（或樓層範圍）、全部類別；還沒比對過就比對一次
+        private List<CompareError> ScoreErrorsOf(StudentResult s)
+        {
+            if (s == null || s.Snapshot == null || StandardSnapshot == null) return new List<CompareError>();
+            string floor = SelectedFloor;
+            if (floor == ComparisonEngine.ALL_FLOORS) return AllErrorsOf(s);
+            List<CompareError> errs;
+            if (!s.ErrorsByFloor.TryGetValue(floor, out errs))
+            {
+                errs = SafeCompare(new ComparisonEngine(), s, floor);
+                s.ErrorsByFloor[floor] = errs;
+            }
+            return errs;
+        }
 
         public List<StudentResult> BuildExportResults()
         {
@@ -686,7 +729,7 @@ namespace RevitGradingTool
             foreach (var s in Students)
             {
                 if (s.Snapshot == null) continue;
-                var all = AllErrorsOf(s);
+                var all = ScoreErrorsOf(s);   // 選了樓層（範圍）時報告只含這幾層
                 results.Add(new StudentResult
                 {
                     Name = s.Name, RvtPath = s.RvtPath, Snapshot = s.Snapshot, Errors = all,
@@ -802,7 +845,7 @@ namespace RevitGradingTool
                 if (!Students[i].ErrorsByFloor.TryGetValue(floor, out errors))
                 {
                     if (todo > 1) ShowProgress($"\u6bd4\u5c0d\u4e2d {done + 1}/{todo}\uff1a{Students[i].Name}", done, todo);
-                    errors = engine.Compare(StandardSnapshot, Students[i].Snapshot, floor, FloorRanges);
+                    errors = SafeCompare(engine, Students[i], floor);
                     Students[i].ErrorsByFloor[floor] = errors;
                     if (floor == ComparisonEngine.ALL_FLOORS) Students[i].Notices = engine.Notices.ToList();
                     done++;
@@ -811,9 +854,11 @@ namespace RevitGradingTool
                     errors = errors.FindAll(e => ComparisonEngine.InGroup(e, group));
                 Students[i].Errors = errors;
 
-                // 成績用全部樓層、全部類別的錯誤計算，不受篩選影響
-                var score = Scheme.Score(AllErrorsOf(Students[i]), ScoredStandardCount());
-                studentListBox.Items.Add(new StudentRow(Students[i].Name, $"\u932f\u8aa4\uff1a{errors.Count} \u500b\uff5c\u6210\u7e3e {score.Display}"));
+                // 成績用選的樓層（或樓層範圍）、全部類別的錯誤計算：分階段作業選「B1～FL3」就只評這幾層
+                var score = Scheme.Score(ScoreErrorsOf(Students[i]), ScoredStandardCount());
+                studentListBox.Items.Add(new StudentRow(Students[i].Name, compareFailures.TryGetValue(Students[i], out var failMsg)
+                    ? "\u6bd4\u5c0d\u5931\u6557\uff1a" + failMsg
+                    : $"\u932f\u8aa4\uff1a{errors.Count} \u500b\uff5c\u6210\u7e3e {score.Display}"));
             }
             ComputeStudentColumns();
             if (todo > 1)
@@ -844,6 +889,8 @@ namespace RevitGradingTool
 
             errorDetailBox.Clear();
             errorTextStarts.Clear();
+            if (compareFailures.TryGetValue(SelectedStudent, out var failure))
+                errorDetailBox.AppendText("\u6bd4\u5c0d\u5931\u6557\uff1a" + failure + "\uff08\u9019\u4efd\u6a21\u578b\u53ef\u80fd\u6709\u554f\u984c\uff0c\u8acb\u6253\u958b\u78ba\u8a8d\uff1b\u5176\u4ed6\u5b78\u751f\u4e0d\u53d7\u5f71\u97ff\uff09\n\n");
             // 有設定比對範圍時，先說明排除了哪些構件
             if (ComparisonEngine.Scope != null && !ComparisonEngine.Scope.IsEmpty)
                 errorDetailBox.AppendText(ComparisonEngine.Scope.PanelNote(StandardSnapshot, SelectedStudent.Snapshot) + "\n");
@@ -898,7 +945,7 @@ namespace RevitGradingTool
             errorCountLabel.Text = count == 0
                 ? $"\u3010{SelectedStudent.Name}\u3011\u6c92\u6709\u932f\u8aa4"
                 : $"\u3010{SelectedStudent.Name}\u3011\u5171 {count} \u500b\u932f\u8aa4\u3000\u76ee\u524d\u7b2c {currentErrorIndex + 1} \u500b";
-            errorCountLabel.Text += "\u3000\u6210\u7e3e " + Scheme.Score(AllErrorsOf(SelectedStudent), ScoredStandardCount()).Display;
+            errorCountLabel.Text += "\u3000\u6210\u7e3e " + Scheme.Score(ScoreErrorsOf(SelectedStudent), ScoredStandardCount()).Display;
 
             errorDetailBox.SelectAll();
             errorDetailBox.SelectionBackColor = errorDetailBox.BackColor;
