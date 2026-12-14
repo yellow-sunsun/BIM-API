@@ -4,14 +4,16 @@ Revit 插件，讓助教自動比對學生模型與標準模型的差異，並�
 
 ## 安裝與使用
 
-**批改外掛（Revit 2024）**
+**批改外掛（Revit 2024／Revit 2026）**
 
-1. 關掉 Revit，用 Visual Studio 建置 `RevitGradingTool`（Debug）
-2. 雙擊專案根目錄的 `安裝到Revit2024.bat`（裝給目前的使用者，不需要系統管理員）
-3. 開啟 Revit 2024，第一次跳出「未簽署的增益集」選「永遠載入」
+1. 關掉 Revit，用 Visual Studio 2022（17.8 以上）建置 `RevitGradingTool`（Debug）。一次會建出兩個版本：
+   - Revit 2024 用：`RevitGradingTool\bin\Debug\RevitGradingTool.dll`
+   - Revit 2026 用：`RevitGradingTool\bin\Debug\net8.0-windows\RevitGradingTool.dll`
+2. 用哪個版本的 Revit，就雙擊專案根目錄對應的 `安裝到Revit2024.bat` 或 `安裝到Revit2026.bat`（裝給目前的使用者，不需要系統管理員；兩個都裝也可以）
+3. 開啟 Revit，第一次跳出「未簽署的增益集」選「永遠載入」
 4. 上方「BIM 批改」分頁 →「開啟批改面板」
 
-之後修改程式：先關 Revit 再重新建置即可，不用重裝。
+之後修改程式：先關 Revit 再重新建置即可，不用重裝。電腦沒有裝 Revit 2024 或 2026 時，建置會自動從網路下載對應版本的 Revit API 參考檔（需要網路）。
 
 **錯誤模型產生器（pyRevit）**
 
@@ -784,8 +786,19 @@ Add-In Manager → 執行 `TaPanelCommand`
 - 抄襲檢查：仍然只抓到 063、C0000001、C0000002 三人（6 筆都是高度可疑）
 - 比對範圍 6 種情境、樓層 12 種情境、樓板分塊 5 種情境的模擬都正確
 - 穩定性：某一份學生模型比對失敗時，只有那位顯示「比對失敗：原因」，其他學生照常；配成位置偏移的構件方向也不同時，說明會補上旋轉角度
-- 比對速度：名稱比對結果會記起來重複用，80 份從約 5 分鐘 → 35 秒
+- 比對速度：名稱比對結果會記起來重複用，離線測試（只跑比對程式、不開 Revit）80 份從約 5 分鐘 → 35 秒
+- Revit 2024 內實測（12/12，5 次匯入）：第一次匯入每份開檔＋讀取約 12 秒；檔案沒改過再匯入每份 0.1 秒（讀快取）；80 份讀快取再比對共約 6 分鐘，其中比對 317 秒（每份約 4 秒，是離線的 9 倍，原因待查）
 - 匯入速度：快照快取以前「每重新建置一次就全部作廢」，80 份都要重新開 Revit 檔（很慢、Revit 容易吃光記憶體當掉）；改成手動的解析版本（`SnapshotCache.ParserVersion`），只有 Class1.cs 讀取方式改了才重新轉換；自動驗證直接用面板比對好的結果，不再重複比對；每開關 10 個檔釋放一次記憶體
+
+### 第32次測試: 支援 Revit 2026
+
+- Revit 2025 起改用 .NET 8，Revit 2024 的外掛不能直接拿去用。專案檔改成新格式，一次建置同時產生 Revit 2024（.NET Framework 4.8）和 Revit 2026（.NET 8）兩個版本，程式碼共用同一份
+- 新增 `安裝到Revit2026.bat`；`安裝到Revit2024.bat` 和 Revit 2024 的 DLL 位置都沒變，原本的安裝照常可用
+- 程式裡沒有用到 Revit 2025/2026 已移除的 API（元件編號本來就用 `ElementId.Value`），所以比對邏輯不用改
+- .NET 8 的 Windows Forms 也有一個 `TaskDialog`，和 Revit 的 `TaskDialog` 撞名，3 個指令檔（BatchExportCommand、CompareCommand、TaPanelCommand）指定用 Revit 的
+- 快照快取兩個版本分開存：Revit 2026 開 2024 的學生檔會先升級，讀到的資料可能有一點不同，所以不共用；Revit 2024 原本的快取仍然有效
+- 8 個舊的 Big5 編碼程式檔改成 UTF-8（.NET 8 的編譯器預設用 UTF-8 讀檔，Big5 的中文會變亂碼）；刪除 `packages.config`，Newtonsoft.Json 改由專案檔直接引用
+- 待 Revit 2026 實測：自動驗證重建 81 份（預期 78 位一致、1 位不一致、2 位沒有預期數）、面板版面、比對速度
 
 ---
 
@@ -803,7 +816,8 @@ Add-In Manager → 執行 `TaPanelCommand`
 | 背景批次解析 | 不用在 Revit 裡一個一個開檔就能轉成快照，大量學生檔匯入更快、更穩 |
 | 構件類別改用 BuiltInCategory | 不依賴中文版 Revit 的類別名稱 |
 | 最佳配對 | 目前是「從最像的開始配」，完整的最佳配對（匈牙利演算法）留待之後 |
-| 支援 Revit 2026（.NET 8） | 目前只支援 Revit 2024 |
+| Revit 內比對效能 | Revit 內每份比對約 4 秒，是離線測試的 9 倍。先改用 Release 建置，再找出慢的原因，目標 80 份在 1 分鐘內比對完 |
+| Revit 2026 實測 | 程式已可同時建置 Revit 2024／2026 版本（第32次測試），還要在 Revit 2026 跑一次自動驗證、確認面板版面和速度 |
 
 ## 檔案結構
 
@@ -838,6 +852,8 @@ Add-In Manager → 執行 `TaPanelCommand`
 | `RevitGradingTool/BatchExportCommand.cs` | 批次把 .rvt 匯出成 JSON 快照 |
 | `RevitGradingTool/CompareCommand.cs` | 比對兩份 JSON 快照的 Revit 指令 |
 | `RevitGradingTool/RevitGradingTool.addin` | Revit 外掛設定檔（安裝用範本） |
+| `RevitGradingTool/RevitGradingTool.csproj` | 專案檔：一次建置 Revit 2024（net48）和 Revit 2026（net8.0-windows）兩個版本 |
 | `安裝到Revit2024.bat` | 一鍵把外掛安裝到 Revit 2024 |
+| `安裝到Revit2026.bat` | 一鍵把外掛安裝到 Revit 2026 |
 | `pyRevit/BIMGrading.extension/.../GenErrorModels.pushbutton/script.py` | pyRevit 錯誤模型產生器：從標準模型產生測試學生與答案表（可選「重建全部構件」） |
 | `tools/GradingValidator` | 離線驗證工具：用「驗證資料」快照重跑比對，找出判定錯誤 |
