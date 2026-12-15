@@ -1,4 +1,4 @@
-using System;
+ï»¿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -26,27 +26,27 @@ namespace RevitGradingTool
         public double StudentZ { get; set; }
         public string Detail { get; set; }
 
-        public string Level { get; set; }          // ¿ù»~©Ò¦b¼Ó¼h
-        public long StdElementId { get; set; }     // ¼Ğ·Ç¼Ò«¬¤¤ªº¤¸¥ó Id¡]0 = ¨S¦³¡A¨Ò¦p¦h¾lºc¥ó¡^
-        public long StuElementId { get; set; }     // ¾Ç¥Í¼Ò«¬¤¤ªº¤¸¥ó Id¡]0 = ¨S¦³¡A¨Ò¦p¯Ê¤Öºc¥ó¡^
-        // ¾Ç¥Í¼Ò«¬ªº­ì©l®y¼Ğ¡]¥¼¸g°¾²¾®Õ¥¿¡^¡A¦b¾Ç¥Í¼Ò«¬¸Ì©w¦ì¿ù»~¥Î
+        public string Level { get; set; }          // éŒ¯èª¤æ‰€åœ¨æ¨“å±¤
+        public long StdElementId { get; set; }     // æ¨™æº–æ¨¡å‹ä¸­çš„å…ƒä»¶ Idï¼ˆ0 = æ²’æœ‰ï¼Œä¾‹å¦‚å¤šé¤˜æ§‹ä»¶ï¼‰
+        public long StuElementId { get; set; }     // å­¸ç”Ÿæ¨¡å‹ä¸­çš„å…ƒä»¶ Idï¼ˆ0 = æ²’æœ‰ï¼Œä¾‹å¦‚ç¼ºå°‘æ§‹ä»¶ï¼‰
+        // å­¸ç”Ÿæ¨¡å‹çš„åŸå§‹åº§æ¨™ï¼ˆæœªç¶“åç§»æ ¡æ­£ï¼‰ï¼Œåœ¨å­¸ç”Ÿæ¨¡å‹è£¡å®šä½éŒ¯èª¤ç”¨
         public double RawStudentX { get; set; }
         public double RawStudentY { get; set; }
         public double RawStudentZ { get; set; }
 
-        public string CategoryKey { get; set; }    // Ãş§O¥N½X¡]¨Ò¦p OST_PlumbingFixtures¡^
+        public string CategoryKey { get; set; }    // é¡åˆ¥ä»£ç¢¼ï¼ˆä¾‹å¦‚ OST_PlumbingFixturesï¼‰
         public string FamilyName { get; set; }
         public string FamilyType { get; set; }
-        public string Group { get; set; }          // Ãş§O¤À²Õ¡]µ²ºc / «Ø¿v / ¼Ó±è§ß¤â¡K¡^¡A­±ªO¿z¿ï¥Î
+        public string Group { get; set; }          // é¡åˆ¥åˆ†çµ„ï¼ˆçµæ§‹ / å»ºç¯‰ / æ¨“æ¢¯æ‰¶æ‰‹â€¦ï¼‰ï¼Œé¢æ¿ç¯©é¸ç”¨
 
-        // ¦X¨Ö¦¨³o­Ó¿ù»~ªº¨ä¥Lºc¥ó¡]¨Ò¦p¤@°_³Q²¾°ÊªºÀğ©Mªù¡^¡A¼Ğ¦â®É¤@¨Ö¼Ğ¥X
+        // åˆä½µæˆé€™å€‹éŒ¯èª¤çš„å…¶ä»–æ§‹ä»¶ï¼ˆä¾‹å¦‚ä¸€èµ·è¢«ç§»å‹•çš„ç‰†å’Œé–€ï¼‰ï¼Œæ¨™è‰²æ™‚ä¸€ä½µæ¨™å‡º
         public List<CompareError> Related { get; set; } = new List<CompareError>();
 
-        public long HostId { get; set; }           // ºc¥ó¨Ìªşªº¥DÅé Id¡]¯Ê¤Öªº¥Î¼Ğ·Ç¼Ò«¬ªº¡B¦h¾lªº¥Î¾Ç¥Í¼Ò«¬ªº¡^
-        public List<string> DiffKeys { get; set; } = new List<string>();   // Äİ©Ê¿ù»~¤¤¤£¦Pªº¶µ¥Ø¡]Ãş«¬¡B¯Å°ª¡B§ß¤â°ª«×¡K¡^
+        public long HostId { get; set; }           // æ§‹ä»¶ä¾é™„çš„ä¸»é«” Idï¼ˆç¼ºå°‘çš„ç”¨æ¨™æº–æ¨¡å‹çš„ã€å¤šé¤˜çš„ç”¨å­¸ç”Ÿæ¨¡å‹çš„ï¼‰
+        public List<string> DiffKeys { get; set; } = new List<string>();   // å±¬æ€§éŒ¯èª¤ä¸­ä¸åŒçš„é …ç›®ï¼ˆé¡å‹ã€ç´šé«˜ã€æ‰¶æ‰‹é«˜åº¦â€¦ï¼‰
 
-        // ¿ù»~ªº¤j¤p¡]mm¡^¡G¦ì¸m°¾²¾ = °¾²¾¶ZÂ÷¡FÄİ©Ê¿ù»~ = ¥u¦³¼Æ­È¤£¦P®É¡A®t³Ì¦hªº¨º¤@¶µ¡C
-        // µû¤À®É¥Î¨Ó¤À¥X¡u¨Ç·L¿ù»~¡v¡FNaN = ¤£¬O¶q±o¥X¤j¤pªº®t²§¡]Ãş«¬¡B§÷½è¡B¯Ê¤Ö¡B¦h¾l¡B±ÛÂà¡K¡^
+        // éŒ¯èª¤çš„å¤§å°ï¼ˆmmï¼‰ï¼šä½ç½®åç§» = åç§»è·é›¢ï¼›å±¬æ€§éŒ¯èª¤ = åªæœ‰æ•¸å€¼ä¸åŒæ™‚ï¼Œå·®æœ€å¤šçš„é‚£ä¸€é …ã€‚
+        // è©•åˆ†æ™‚ç”¨ä¾†åˆ†å‡ºã€Œäº›å¾®éŒ¯èª¤ã€ï¼›NaN = ä¸æ˜¯é‡å¾—å‡ºå¤§å°çš„å·®ç•°ï¼ˆé¡å‹ã€æè³ªã€ç¼ºå°‘ã€å¤šé¤˜ã€æ—‹è½‰â€¦ï¼‰
         public double Magnitude { get; set; } = double.NaN;
 
     }
@@ -55,21 +55,21 @@ namespace RevitGradingTool
     {
         public const string ALL_FLOORS = "\u5168\u90e8\u6a13\u5c64";
 
-        // ®e³\»~®t¡G¹w³]­È´N¬O­ì¥»¼g¦ºªº¼Æ¦r¡F§U±Ğ¦b­±ªO¡u®e®t³]©w¡v­×§ï«á´«¦¨·sªº³]©w
+        // å®¹è¨±èª¤å·®ï¼šé è¨­å€¼å°±æ˜¯åŸæœ¬å¯«æ­»çš„æ•¸å­—ï¼›åŠ©æ•™åœ¨é¢æ¿ã€Œå®¹å·®è¨­å®šã€ä¿®æ”¹å¾Œæ›æˆæ–°çš„è¨­å®š
         public static ToleranceSettings Tolerances
         {
             get { return _tolerances; }
             set { _tolerances = value ?? new ToleranceSettings(); _effective = _tolerances.Effective(); }
         }
         private static ToleranceSettings _tolerances = new ToleranceSettings();
-        // ¤ñ¹ï®É¹ê»Ú¥Îªº®e®t¡G³]¦¨ 0 ªº¶µ¥Ø¥Î 0.01¡]®y¼Ğ´«ºâªº¯BÂI»~®t¤£ºâ¿ù¡^
+        // æ¯”å°æ™‚å¯¦éš›ç”¨çš„å®¹å·®ï¼šè¨­æˆ 0 çš„é …ç›®ç”¨ 0.01ï¼ˆåº§æ¨™æ›ç®—çš„æµ®é»èª¤å·®ä¸ç®—éŒ¯ï¼‰
         private static ToleranceSettings _effective = _tolerances.Effective();
         private static ToleranceSettings T => _effective;
         public static ToleranceSettings EffectiveTolerances => _effective;
-        // ¾ã´É°¾²¾®Õ¥¿ªº®æ¤l¤j¤p¦Ü¤Ö¥Î¨t²Î«ØÄ³­È¡G®e®t³]¦¨ 0 ¤]§ä±o¨ì¾ã´É°¾²¾
+        // æ•´æ£Ÿåç§»æ ¡æ­£çš„æ ¼å­å¤§å°è‡³å°‘ç”¨ç³»çµ±å»ºè­°å€¼ï¼šå®¹å·®è¨­æˆ 0 ä¹Ÿæ‰¾å¾—åˆ°æ•´æ£Ÿåç§»
         private static readonly ToleranceSettings SystemDefault = new ToleranceSettings();
 
-        // ¤ñ¹ï½d³ò¡G³o¤@¶¥¬q¤£µû¤Àªººc¥ó¡]¦a§Î¡B¨®¹D¡K¡^¨âÃä³£¤£¤ñ¹ï¡F¨C­Ó¼Ğ·Ç¼Ò«¬¦U¤@¥÷¡A¥Ñ­±ªO³]©w
+        // æ¯”å°ç¯„åœï¼šé€™ä¸€éšæ®µä¸è©•åˆ†çš„æ§‹ä»¶ï¼ˆåœ°å½¢ã€è»Šé“â€¦ï¼‰å…©é‚Šéƒ½ä¸æ¯”å°ï¼›æ¯å€‹æ¨™æº–æ¨¡å‹å„ä¸€ä»½ï¼Œç”±é¢æ¿è¨­å®š
         public static ComparisonScope Scope { get; set; } = new ComparisonScope();
         public const string ALL_GROUPS = "\u5168\u90e8\u985e\u5225";
         public static readonly string[] Groups = { "\u5efa\u7bc9", "\u7d50\u69cb", "\u6a5f\u68b0", "\u96fb\u6c23", "\u914d\u7ba1", "\u57fa\u790e\u7d50\u69cb" };
@@ -79,7 +79,7 @@ namespace RevitGradingTool
             public double X, Y, Z;
         }
 
-        // ´£¿ô¡]¤£¦©¤À¡^¡G¼Ó¼h¦WºÙ¥´¿ù¡Bªùµ¡¶}¦V¤£¦Pµ¥¡C¨C¦¸ Compare ­«·s²£¥Í
+        // æé†’ï¼ˆä¸æ‰£åˆ†ï¼‰ï¼šæ¨“å±¤åç¨±æ‰“éŒ¯ã€é–€çª—é–‹å‘ä¸åŒç­‰ã€‚æ¯æ¬¡ Compare é‡æ–°ç”¢ç”Ÿ
         public List<string> Notices { get; } = new List<string>();
 
         public List<CompareError> Compare(ModelSnapshot standard, ModelSnapshot student,
@@ -92,12 +92,12 @@ namespace RevitGradingTool
             Notices.Clear();
             Notices.AddRange(LevelCheck.Notices(standard, student));
 
-            // ¼Ó¼h¡G¾Ç¥Í¬Y¤@¼hªº¦WºÙ¥´¿ù©Î°ªµ{µe¿ù®É¡A¨C¼h¥u³ø¤@­Ó¿ù¡A
-            // ¨Ã§â¾Ç¥Íªººc¥ó´«ºâ¦¨¼Ó¼h¦WºÙ¡B°ªµ{³£¥¿½Tªº¼Ë¤l¡A¦A¤ñ¹ï¨ä¥L¿ù»~
+            // æ¨“å±¤ï¼šå­¸ç”ŸæŸä¸€å±¤çš„åç¨±æ‰“éŒ¯æˆ–é«˜ç¨‹ç•«éŒ¯æ™‚ï¼Œæ¯å±¤åªå ±ä¸€å€‹éŒ¯ï¼Œ
+            // ä¸¦æŠŠå­¸ç”Ÿçš„æ§‹ä»¶æ›ç®—æˆæ¨“å±¤åç¨±ã€é«˜ç¨‹éƒ½æ­£ç¢ºçš„æ¨£å­ï¼Œå†æ¯”å°å…¶ä»–éŒ¯èª¤
             List<CompareError> levelErrors;
             student = LevelCheck.Normalize(standard, student, T.Height, out levelErrors);
 
-            // ¤ñ¹ï½d³ò¡G±Æ°£³o¤@¶¥¬q¤£µû¤Àªººc¥ó¡]¤£Åã¥Ü¿ù»~¡B¤£¦©¤À¡^
+            // æ¯”å°ç¯„åœï¼šæ’é™¤é€™ä¸€éšæ®µä¸è©•åˆ†çš„æ§‹ä»¶ï¼ˆä¸é¡¯ç¤ºéŒ¯èª¤ã€ä¸æ‰£åˆ†ï¼‰
             if (Scope != null && !Scope.IsEmpty)
             {
                 ModelSnapshot scopedStd, scopedStu;
@@ -106,7 +106,7 @@ namespace RevitGradingTool
                 student = scopedStu;
             }
 
-            // ¼Ó¼h¿z¿ï
+            // æ¨“å±¤ç¯©é¸
             var floorSet = FloorsOf(selectedFloor, floorRanges, standard.Levels);
             var stdElements = FilterByFloor(standard.Elements, floorSet);
             var stuElements = FilterByFloor(student.Elements, floorSet);
@@ -122,20 +122,20 @@ namespace RevitGradingTool
 
             ModelSnapshot correctedStudent = ApplyOffset(filteredStu, offset);
 
-            // °t¹ï¤À¤T½ü¡A¨C¤@½ü¹ï¥ş³¡ºc¥ó°µ§¹¤~¶i¤U¤@½ü¡G
-            //   1. ±Ú¸s¡BÃş«¬¬Û¦P¡A¦Ó¥B¤è¦V¬Û¦P¡]½u«¬ºc¥ó¦pÀğ¡B±ç¡G¥­¦æ¤~ºâ¡^
-            //   2. ±Ú¸s¡BÃş«¬¬Û¦P¡]¤è¦V¤£¦P ¡÷ ±ÛÂà¿ù»~¡^
-            //   3. ¥ô¦óÃş«¬¡A¤è¦V¬Û¦P¡]Ãş«¬¿ù»~¡^
-            //   4. ¥ô¦óÃş«¬¡B¥ô¦ó¤è¦V
-            // ²Ä 3¡B4 ½ü¤À¶}¡G¤£µM¤@­±ª½¦VªºÀğ·|¥ı·m¨«®ÇÃä¾î¦VªºµuÀğ¡]ºâ¦¨±ÛÂà¿ù»~¡^¡A¨º­±µuÀğ¦Û¤v¤Ï¦ÓÅÜ¦¨¯Ê¤Ö
-            // ­Y³v¤@³B²z¡A³Q²¾¨«ªºÀğ·|¥ı·m¨«®ÇÃä§OªºÀğ¡]¥t¤@ºØ¤k¨àÀğ¡B©Î««ª½¬Û±µ³Q©Ôªøªº¦PÃş«¬Àğ¡^¡A
-            // ¤@­Ó¿ù»~·|ÅÜ¦¨¦n´X­Ó
-            // ¨C¤@½ü¤º¡A¥ı°t¨S¦³¨Ìªş¥DÅéªººc¥ó¡]¼Ó±è¡BÀğ¡K¡^¡A¦A°t¨Ìªş¦b¥DÅé¤Wªº¡]§ß¤â¡Bªùµ¡¡K¡^¡G
-            // ¨Ìªşºc¥ó¦³¦n´X­Ó¤@¼Ëªñªº­Ô¿ï®É¡]¨Ò¦p¾ã®y¼Ó±è­ì¦a­«½Æ«Ø¥ß¡A¨â®y¼Ó±è¦U±a¤@¤ä¤@¼Ëªº§ß¤â¡^¡A
-            // Àu¥ı¿ï¡u¥DÅé¸ò¼Ğ·Ç¼Ò«¬°t¨ì¦P¤@­Ó¡vªº¨º­Ó¡A§ß¤â¤~·|¸òµÛ¥¦ªº¼Ó±è°t¡Aµ²ªG¤£¨ü«Ø¼Ò¶¶§Ç¼vÅT
+            // é…å°åˆ†ä¸‰è¼ªï¼Œæ¯ä¸€è¼ªå°å…¨éƒ¨æ§‹ä»¶åšå®Œæ‰é€²ä¸‹ä¸€è¼ªï¼š
+            //   1. æ—ç¾¤ã€é¡å‹ç›¸åŒï¼Œè€Œä¸”æ–¹å‘ç›¸åŒï¼ˆç·šå‹æ§‹ä»¶å¦‚ç‰†ã€æ¢ï¼šå¹³è¡Œæ‰ç®—ï¼‰
+            //   2. æ—ç¾¤ã€é¡å‹ç›¸åŒï¼ˆæ–¹å‘ä¸åŒ â†’ æ—‹è½‰éŒ¯èª¤ï¼‰
+            //   3. ä»»ä½•é¡å‹ï¼Œæ–¹å‘ç›¸åŒï¼ˆé¡å‹éŒ¯èª¤ï¼‰
+            //   4. ä»»ä½•é¡å‹ã€ä»»ä½•æ–¹å‘
+            // ç¬¬ 3ã€4 è¼ªåˆ†é–‹ï¼šä¸ç„¶ä¸€é¢ç›´å‘çš„ç‰†æœƒå…ˆæ¶èµ°æ—é‚Šæ©«å‘çš„çŸ­ç‰†ï¼ˆç®—æˆæ—‹è½‰éŒ¯èª¤ï¼‰ï¼Œé‚£é¢çŸ­ç‰†è‡ªå·±åè€Œè®Šæˆç¼ºå°‘
+            // è‹¥é€ä¸€è™•ç†ï¼Œè¢«ç§»èµ°çš„ç‰†æœƒå…ˆæ¶èµ°æ—é‚Šåˆ¥çš„ç‰†ï¼ˆå¦ä¸€ç¨®å¥³å…’ç‰†ã€æˆ–å‚ç›´ç›¸æ¥è¢«æ‹‰é•·çš„åŒé¡å‹ç‰†ï¼‰ï¼Œ
+            // ä¸€å€‹éŒ¯èª¤æœƒè®Šæˆå¥½å¹¾å€‹
+            // æ¯ä¸€è¼ªå…§ï¼Œå…ˆé…æ²’æœ‰ä¾é™„ä¸»é«”çš„æ§‹ä»¶ï¼ˆæ¨“æ¢¯ã€ç‰†â€¦ï¼‰ï¼Œå†é…ä¾é™„åœ¨ä¸»é«”ä¸Šçš„ï¼ˆæ‰¶æ‰‹ã€é–€çª—â€¦ï¼‰ï¼š
+            // ä¾é™„æ§‹ä»¶æœ‰å¥½å¹¾å€‹ä¸€æ¨£è¿‘çš„å€™é¸æ™‚ï¼ˆä¾‹å¦‚æ•´åº§æ¨“æ¢¯åŸåœ°é‡è¤‡å»ºç«‹ï¼Œå…©åº§æ¨“æ¢¯å„å¸¶ä¸€æ”¯ä¸€æ¨£çš„æ‰¶æ‰‹ï¼‰ï¼Œ
+            // å„ªå…ˆé¸ã€Œä¸»é«”è·Ÿæ¨™æº–æ¨¡å‹é…åˆ°åŒä¸€å€‹ã€çš„é‚£å€‹ï¼Œæ‰¶æ‰‹æ‰æœƒè·Ÿè‘—å®ƒçš„æ¨“æ¢¯é…ï¼Œçµæœä¸å—å»ºæ¨¡é †åºå½±éŸ¿
             var matchOf = new int[filteredStd.Elements.Count];
             for (int i = 0; i < matchOf.Length; i++) matchOf[i] = -1;
-            var stuIdOfStd = new Dictionary<long, long>();   // ¼Ğ·Ç¼Ò«¬¤¸¥ó Id ¡÷ °t¨ìªº¾Ç¥Í¤¸¥ó Id
+            var stuIdOfStd = new Dictionary<long, long>();   // æ¨™æº–æ¨¡å‹å…ƒä»¶ Id â†’ é…åˆ°çš„å­¸ç”Ÿå…ƒä»¶ Id
             for (int pass = 0; pass < 4; pass++)
             {
                 foreach (bool hostedRound in new[] { false, true })
@@ -208,8 +208,8 @@ namespace RevitGradingTool
                     }, stdEl));
                 }
 
-                // ¤è¦V¡Gªùµ¡¤ñ¡u¶}ªù¤è¦V¡v¡]Âà 180 «×¦A¤º¥~¡B¥ª¥k³£Â½Âà¡A¥~Æ[§¹¥ş¤@¼Ë¡A¤£ºâ¿ù¡^¡F
-                // ¥u®t¤º¥~©Î¥ª¥kÂ½Âà ¡÷ ´£¿ô¡B¤£¦©¤À¡C¬W´«¤FÃş«¬®É¥uºâÃş«¬¿ù»~¡A¤£¥tºâ±ÛÂà
+                // æ–¹å‘ï¼šé–€çª—æ¯”ã€Œé–‹é–€æ–¹å‘ã€ï¼ˆè½‰ 180 åº¦å†å…§å¤–ã€å·¦å³éƒ½ç¿»è½‰ï¼Œå¤–è§€å®Œå…¨ä¸€æ¨£ï¼Œä¸ç®—éŒ¯ï¼‰ï¼›
+                // åªå·®å…§å¤–æˆ–å·¦å³ç¿»è½‰ â†’ æé†’ã€ä¸æ‰£åˆ†ã€‚æŸ±æ›äº†é¡å‹æ™‚åªç®—é¡å‹éŒ¯èª¤ï¼Œä¸å¦ç®—æ—‹è½‰
                 string flipNote;
                 bool rotationWrong = OrientationDiffers(stdEl, stuEl, out flipNote);
                 if (flipNote != null)
@@ -262,7 +262,7 @@ namespace RevitGradingTool
                 }, stuEl));
             }
 
-            // ¦P¤@­Óºc¥ó¡u¼Ğ·Ç¦³¡B¾Ç¥Í¨S¦³¡v¡Ï¡uªşªñ¦h¤@­Ó¡v¡G¨ä¹ê¬O©ñ¿ù¦ì¸m
+            // åŒä¸€å€‹æ§‹ä»¶ã€Œæ¨™æº–æœ‰ã€å­¸ç”Ÿæ²’æœ‰ã€ï¼‹ã€Œé™„è¿‘å¤šä¸€å€‹ã€ï¼šå…¶å¯¦æ˜¯æ”¾éŒ¯ä½ç½®
             var stuById = new Dictionary<long, ElementSnapshot>();
             foreach (var el in filteredStu.Elements)
                 if (!stuById.ContainsKey(el.Id)) stuById[el.Id] = el;
@@ -272,16 +272,16 @@ namespace RevitGradingTool
             var toRemove = new List<CompareError>();
             var toAdd = new List<CompareError>();
 
-            // ¥ı¦C¥X©Ò¦³¥i¯àªº°t¹ï¡]¯Ê¤Ö ¡Ñ ¦h¾l¡^¡A¦A±q³Ì¹³ªº¶}©l°t¡G¦PÃş«¬¡B¤è¦V¬Û¦P¡B¶ZÂ÷ªñªºÀu¥ı¡C
-            // ³v¤@³B²z®É¥ı³B²z¨ìªººc¥ó·|·m¨«§O¤Hªº¡]¨Ò¦p¦P¤@­±Àğ¤W¨â®°ªù¸òµÛ¹j¶¡Àğ¤@°_²¾°Ê¡A¤@®°³Q¥t¤@®°·m¨««áÅÜ¦¨¯Ê¤Ö¡^
+            // å…ˆåˆ—å‡ºæ‰€æœ‰å¯èƒ½çš„é…å°ï¼ˆç¼ºå°‘ Ã— å¤šé¤˜ï¼‰ï¼Œå†å¾æœ€åƒçš„é–‹å§‹é…ï¼šåŒé¡å‹ã€æ–¹å‘ç›¸åŒã€è·é›¢è¿‘çš„å„ªå…ˆã€‚
+            // é€ä¸€è™•ç†æ™‚å…ˆè™•ç†åˆ°çš„æ§‹ä»¶æœƒæ¶èµ°åˆ¥äººçš„ï¼ˆä¾‹å¦‚åŒä¸€é¢ç‰†ä¸Šå…©æ‰‡é–€è·Ÿè‘—éš”é–“ç‰†ä¸€èµ·ç§»å‹•ï¼Œä¸€æ‰‡è¢«å¦ä¸€æ‰‡æ¶èµ°å¾Œè®Šæˆç¼ºå°‘ï¼‰
             var removed = new HashSet<CompareError>();
             var duplicates = DuplicateExtras(extraErrors, filteredStu.Elements, stuById);
             var candidates = new List<(CompareError Missing, CompareError Extra, double Dist, double Cost)>();
             foreach (var missing in missingErrors)
             {
-                // ­ì¥»ªº 6 ­ÓÃş§O¡G¦PÃş§O¡B1.5m ¤º´N°t¹ï¡]¦PÃş«¬ªºÀu¥ı¡^¡C
-                // ¨ä¥Lºc¥ó¡]½Ã¯D¡B³]³Æ¡B¼Ó±è¡K¡^¡G±Ú¸s»PÃş«¬³£­n¬Û¦P¤~°t¹ï¡A½d³ò©ñ¼e¨ì 3m¡A
-                // Á×§K¡u¤Ö¤@­Ó°¨±í¡B¦h¤@­Ó¬~¤â¥x¡v³Q·í¦¨¡u°¨±í©ñ¿ù¦ì¸m¡v
+                // åŸæœ¬çš„ 6 å€‹é¡åˆ¥ï¼šåŒé¡åˆ¥ã€1.5m å…§å°±é…å°ï¼ˆåŒé¡å‹çš„å„ªå…ˆï¼‰ã€‚
+                // å…¶ä»–æ§‹ä»¶ï¼ˆè¡›æµ´ã€è¨­å‚™ã€æ¨“æ¢¯â€¦ï¼‰ï¼šæ—ç¾¤èˆ‡é¡å‹éƒ½è¦ç›¸åŒæ‰é…å°ï¼Œç¯„åœæ”¾å¯¬åˆ° 3mï¼Œ
+                // é¿å…ã€Œå°‘ä¸€å€‹é¦¬æ¡¶ã€å¤šä¸€å€‹æ´—æ‰‹å°ã€è¢«ç•¶æˆã€Œé¦¬æ¡¶æ”¾éŒ¯ä½ç½®ã€
                 bool legacy = IsLegacy(KeyOf(missing));
                 double radius = legacy ? LEGACY_PAIR_RADIUS : 3000.0;
                 stdById.TryGetValue(missing.StdElementId, out var ms);
@@ -297,13 +297,13 @@ namespace RevitGradingTool
                         Math.Pow(extra.Y - missing.Y, 2) +
                         Math.Pow(extra.Z - missing.Z, 2));
 
-                    // ¨ä¥Lºc¥ó¡G¦P±Ú¸s¡B´«¤FÃş«¬¡]¨Ò¦p¯D¬û 1230 x 720 ´«¦¨ 600 x 1280¡^1m ¤º¡A
-                    // ©Î´«¤F±Ú¸s¡]¨Ò¦p¤p¼p©Ğ small ´«¦¨ medium¡^60cm ¤º¡A³£ºâ¦P¤@­Óºc¥ó©ñ¿ùÃş«¬¡]1 ­ÓÃş«¬¿ù»~¡^¡A¤£ºâ¯Ê¤Ö¡Ï¦h¾l
+                    // å…¶ä»–æ§‹ä»¶ï¼šåŒæ—ç¾¤ã€æ›äº†é¡å‹ï¼ˆä¾‹å¦‚æµ´ç¼¸ 1230 x 720 æ›æˆ 600 x 1280ï¼‰1m å…§ï¼Œ
+                    // æˆ–æ›äº†æ—ç¾¤ï¼ˆä¾‹å¦‚å°å»šæˆ¿ small æ›æˆ mediumï¼‰60cm å…§ï¼Œéƒ½ç®—åŒä¸€å€‹æ§‹ä»¶æ”¾éŒ¯é¡å‹ï¼ˆ1 å€‹é¡å‹éŒ¯èª¤ï¼‰ï¼Œä¸ç®—ç¼ºå°‘ï¼‹å¤šé¤˜
                     if (!legacy && !ShapedPair(missing, extra, stdById, stuById) && !sameType &&
                         !(sameFamily && dist < 1000.0) && !(dist < 600.0))
                         continue;
 
-                    // ½u«¬ºc¥ó¡]±ç¡BÀğ¡^µeµu©Îµeªø¡G¤¤ÂIªu¶b²¾°Ê«Ü¦h¡A¦ı¤´¦b¦P¤@ª½½u¤W¡B©¼¦¹­«Å| ¡÷ ¤]¬O¦P¤@­Óºc¥ó
+                    // ç·šå‹æ§‹ä»¶ï¼ˆæ¢ã€ç‰†ï¼‰ç•«çŸ­æˆ–ç•«é•·ï¼šä¸­é»æ²¿è»¸ç§»å‹•å¾ˆå¤šï¼Œä½†ä»åœ¨åŒä¸€ç›´ç·šä¸Šã€å½¼æ­¤é‡ç–Š â†’ ä¹Ÿæ˜¯åŒä¸€å€‹æ§‹ä»¶
                     bool sameLine = false;
                     if (ms != null && TryAxis(ms, out double ax, out double ay, out double alen) && sameType)
                     {
@@ -312,17 +312,17 @@ namespace RevitGradingTool
                                    Math.Abs(ddx * ax + ddy * ay) < alen;
                     }
 
-                    // ¤âµeªº¤º«Ø±Ú¸s¥~§Î§¹¥ş¬Û¦P¡G©ñ±o¦A»·¡]¨Ò¦p©ñ¿ù¼Ó¼h¡^¤]¬O¦P¤@¤ù¡Aºâ 1 ­Ó¦ì¸m¿ù»~
+                    // æ‰‹ç•«çš„å…§å»ºæ—ç¾¤å¤–å½¢å®Œå…¨ç›¸åŒï¼šæ”¾å¾—å†é ï¼ˆä¾‹å¦‚æ”¾éŒ¯æ¨“å±¤ï¼‰ä¹Ÿæ˜¯åŒä¸€ç‰‡ï¼Œç®— 1 å€‹ä½ç½®éŒ¯èª¤
                     bool sameShape = ShapedPair(missing, extra, stdById, stuById) &&
                                      SameShape(stdById[missing.StdElementId], stuById[extra.StuElementId]);
 
-                    // ©ñ¿ù¼Ó¼h¡G¦PÃş«¬¡B¤ô¥­¦ì¸m´X¥G¤@¼Ë¡]30cm ¤º¡^¡A¥u¬O°ª«×®t¤F¤@¨â¼h ¡÷ ºâ 1 ­Ó¦ì¸m¡]¼Ğ°ª¡^¿ù»~
+                    // æ”¾éŒ¯æ¨“å±¤ï¼šåŒé¡å‹ã€æ°´å¹³ä½ç½®å¹¾ä¹ä¸€æ¨£ï¼ˆ30cm å…§ï¼‰ï¼Œåªæ˜¯é«˜åº¦å·®äº†ä¸€å…©å±¤ â†’ ç®— 1 å€‹ä½ç½®ï¼ˆæ¨™é«˜ï¼‰éŒ¯èª¤
                     bool stacked = sameType && Math.Sqrt(Math.Pow(extra.X - missing.X, 2) + Math.Pow(extra.Y - missing.Y, 2)) <= 300.0 &&
                                    Math.Abs(extra.Z - missing.Z) <= 7000.0;
 
                     if (!(dist < radius || sameLine || sameShape || stacked)) continue;
 
-                    // ¤è¦V¤£¦Pªº±Æ¦b«á­±¡]¦P¤@­±Àğ¤W¤@®°©¹¥ª¶}¡B¤@®°©¹¥k¶}¡A¦U¦Û°tµ¹¤è¦V¬Û¦Pªº¡^
+                    // æ–¹å‘ä¸åŒçš„æ’åœ¨å¾Œé¢ï¼ˆåŒä¸€é¢ç‰†ä¸Šä¸€æ‰‡å¾€å·¦é–‹ã€ä¸€æ‰‡å¾€å³é–‹ï¼Œå„è‡ªé…çµ¦æ–¹å‘ç›¸åŒçš„ï¼‰
                     bool turned = ms != null && !ms.IsLinear && stuById.TryGetValue(extra.StuElementId, out var es) &&
                                   AngleDiff(ms.Rotation, es.Rotation) > 5.0;
                     double cost = dist + (sameType ? 0 : sameFamily ? 2000.0 : 3000.0) + (turned ? 1000.0 : 0);
@@ -345,7 +345,7 @@ namespace RevitGradingTool
                     toAdd.Add(shapeErr);
                     continue;
                 }
-                // Ãş«¬¤]´«¤F¡Gºâ 1 ­ÓÃş«¬¿ù»~¡]»¡©ú¸Ìªş¤W¦ì¸m®t¦h¤Ö¡^¡A¤£¥u»¡¦ì¸m°¾²¾
+                // é¡å‹ä¹Ÿæ›äº†ï¼šç®— 1 å€‹é¡å‹éŒ¯èª¤ï¼ˆèªªæ˜è£¡é™„ä¸Šä½ç½®å·®å¤šå°‘ï¼‰ï¼Œä¸åªèªªä½ç½®åç§»
                 var typeErr = TypeChange(missing, extra, cand.Dist, stdById, stuById);
                 if (typeErr != null)
                 {
@@ -393,16 +393,16 @@ namespace RevitGradingTool
             merged = MergeStairRailings(merged, ErrorType.Missing, stdById, filteredStd.Elements);
             merged = MergeStairRailings(merged, ErrorType.Extra, stuById, filteredStu.Elements);
             var result = MergeJoinedShapes(MergeTypeEdits(MergeColumnDrag(MergeGroupMoves(MergeDependents(merged)), stdById)), stdById);
-            // ¼Ó¼h°ªµ{¿ù»~±Æ¦b³Ì«e­±¡]¿ï¤F³æ¤@¼Ó¼h®É¥u¦C¨º¤@¼hªº¡^
+            // æ¨“å±¤é«˜ç¨‹éŒ¯èª¤æ’åœ¨æœ€å‰é¢ï¼ˆé¸äº†å–®ä¸€æ¨“å±¤æ™‚åªåˆ—é‚£ä¸€å±¤çš„ï¼‰
             result = DropLevelSideEffects(result, levelErrors, standard.Levels);
             result.InsertRange(0, levelErrors.Where(e => floorSet == null || floorSet.Contains(e.Level)));
             return result;
         }
 
-        // ¦P¤@®y¼Ó±è¡]¼Ó±è¥»¨­ÁÙ¦b¡^¤Ö±¼ªº§ß¤â¡G
-        //   - ³o®y¼Ó±èªº§ß¤â¥ş³¡¨Sµe ¡÷ 1 ­Ó¿ù»~
-        //   - ¥u¤Ö¤F¤@³¡¤À ¡÷ ³s¦b¤@°_ªº¡]¥~®Ø¬Û±µ¡B¶¡¶Z 30cm ¤º¡^ºâ 1 ­Ó¡A¤£³sÄòªº¤À¶}ºâ
-        // ¦hµeªº§ß¤â¤]¤@¼Ë¡G¦P¤@®y¼Ó±è¡B³s¦b¤@°_ªº¦h¾l§ß¤âºâ 1 ­Ó
+        // åŒä¸€åº§æ¨“æ¢¯ï¼ˆæ¨“æ¢¯æœ¬èº«é‚„åœ¨ï¼‰å°‘æ‰çš„æ‰¶æ‰‹ï¼š
+        //   - é€™åº§æ¨“æ¢¯çš„æ‰¶æ‰‹å…¨éƒ¨æ²’ç•« â†’ 1 å€‹éŒ¯èª¤
+        //   - åªå°‘äº†ä¸€éƒ¨åˆ† â†’ é€£åœ¨ä¸€èµ·çš„ï¼ˆå¤–æ¡†ç›¸æ¥ã€é–“è· 30cm å…§ï¼‰ç®— 1 å€‹ï¼Œä¸é€£çºŒçš„åˆ†é–‹ç®—
+        // å¤šç•«çš„æ‰¶æ‰‹ä¹Ÿä¸€æ¨£ï¼šåŒä¸€åº§æ¨“æ¢¯ã€é€£åœ¨ä¸€èµ·çš„å¤šé¤˜æ‰¶æ‰‹ç®— 1 å€‹
         private static List<CompareError> MergeStairRailings(List<CompareError> errors, ErrorType type,
             Dictionary<long, ElementSnapshot> byId, List<ElementSnapshot> model)
         {
@@ -425,7 +425,7 @@ namespace RevitGradingTool
                 int stairRailCount = model.Count(e => KeyOf(e) == "OST_StairsRailing" && StairOf(e) == g.Key);
                 bool allMissing = type == ErrorType.Missing && members.Count >= stairRailCount;
 
-                // ¤À²Õ¡G¥ş³¡¨Sµe´N¤@²Õ¡F§_«h¨Ì¥~®Ø¬O§_¬Û±µ¤À¦¨´X¬q³sÄòªº
+                // åˆ†çµ„ï¼šå…¨éƒ¨æ²’ç•«å°±ä¸€çµ„ï¼›å¦å‰‡ä¾å¤–æ¡†æ˜¯å¦ç›¸æ¥åˆ†æˆå¹¾æ®µé€£çºŒçš„
                 var parent = Enumerable.Range(0, members.Count).ToArray();
                 int Root(int a) { while (parent[a] != a) a = parent[a] = parent[parent[a]]; return a; }
                 for (int i = 0; i < members.Count; i++)
@@ -451,7 +451,7 @@ namespace RevitGradingTool
         private static double D(ElementSnapshot a, ElementSnapshot b) =>
             Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Y - b.Y, 2) + Math.Pow(a.Z - b.Z, 2));
 
-        // ¨â­Ó¥~®Ø¬O§_¬Û±µ¡]¶¡¶Z gap ¥H¤º¡^¡CÂÂªº§Ö·Ó¨S¦³¥~®Ø¸ê®Æ¡Gµø¬°¬Û±µ¡]¾ã®y¼Ó±èºâ¤@²Õ¡^
+        // å…©å€‹å¤–æ¡†æ˜¯å¦ç›¸æ¥ï¼ˆé–“è· gap ä»¥å…§ï¼‰ã€‚èˆŠçš„å¿«ç…§æ²’æœ‰å¤–æ¡†è³‡æ–™ï¼šè¦–ç‚ºç›¸æ¥ï¼ˆæ•´åº§æ¨“æ¢¯ç®—ä¸€çµ„ï¼‰
         private static bool BoxesTouch(ElementSnapshot a, ElementSnapshot b, double gap)
         {
             bool HasBox(ElementSnapshot e) => e.BoxMaxX > e.BoxMinX || e.BoxMaxY > e.BoxMinY;
@@ -461,9 +461,9 @@ namespace RevitGradingTool
                    a.BoxMinZ <= b.BoxMaxZ + gap && b.BoxMinZ <= a.BoxMaxZ + gap;
         }
 
-        // ¥DÅé¿ù¤F¡]¨Ò¦p¼Ó±è§ï¤F¼e«×¡BÂà¤F¤è¦V¡^¡A¨Ìªş¦b¤W­±ªººc¥ó¡]¼Ó±è§ß¤â¡^·|¸òµÛ­«·s¥Í¦¨¦Ó²¾°Ê¡G
-        // ³o¬O¥DÅé¿ù»~ªºµ²ªG¡A¤£¥t¥~ºâ¡C¥u¦X¨Ö¡u¦ì¸m°¾²¾ / ±ÛÂà¿ù»~¡v¡F
-        // §ß¤â¥»¨­¯Ê¤Ö¡B©Î§ß¤â°ª«×¿ù¡A¤´µM¬O¾Ç¥Í¥t¥~°µ¿ùªº¨Æ¡A·Ó±`¦U¦Û­pºâ
+        // ä¸»é«”éŒ¯äº†ï¼ˆä¾‹å¦‚æ¨“æ¢¯æ”¹äº†å¯¬åº¦ã€è½‰äº†æ–¹å‘ï¼‰ï¼Œä¾é™„åœ¨ä¸Šé¢çš„æ§‹ä»¶ï¼ˆæ¨“æ¢¯æ‰¶æ‰‹ï¼‰æœƒè·Ÿè‘—é‡æ–°ç”Ÿæˆè€Œç§»å‹•ï¼š
+        // é€™æ˜¯ä¸»é«”éŒ¯èª¤çš„çµæœï¼Œä¸å¦å¤–ç®—ã€‚åªåˆä½µã€Œä½ç½®åç§» / æ—‹è½‰éŒ¯èª¤ã€ï¼›
+        // æ‰¶æ‰‹æœ¬èº«ç¼ºå°‘ã€æˆ–æ‰¶æ‰‹é«˜åº¦éŒ¯ï¼Œä»ç„¶æ˜¯å­¸ç”Ÿå¦å¤–åšéŒ¯çš„äº‹ï¼Œç…§å¸¸å„è‡ªè¨ˆç®—
         private static List<CompareError> MergeDependents(List<CompareError> errors)
         {
             var byStdId = new Dictionary<long, CompareError>();
@@ -494,10 +494,10 @@ namespace RevitGradingTool
         }
 
 
-        // ½u«¬ºc¥óªu¦Û¨­¤è¦Vªº°¾²¾¡A³Ì¦h®e³\³o»ò¦h¡]¥B¤£¶W¹Lºc¥óªø«×ªº 40%¡^
+        // ç·šå‹æ§‹ä»¶æ²¿è‡ªèº«æ–¹å‘çš„åç§»ï¼Œæœ€å¤šå®¹è¨±é€™éº¼å¤šï¼ˆä¸”ä¸è¶…éæ§‹ä»¶é•·åº¦çš„ 40%ï¼‰
         private const double ALONG_TOLERANCE = 1000.0;
 
-        // ½u«¬ºc¥óªº¤ô¥­¤è¦V¡]³æ¦ì¦V¶q¡^»P¤ô¥­ªø«×¡F¨S¦³ºİÂI¸ê®Æ¡]ÂÂ§Ö·Ó¡^©Î¬O««ª½ªººc¥ó¦^¶Ç false
+        // ç·šå‹æ§‹ä»¶çš„æ°´å¹³æ–¹å‘ï¼ˆå–®ä½å‘é‡ï¼‰èˆ‡æ°´å¹³é•·åº¦ï¼›æ²’æœ‰ç«¯é»è³‡æ–™ï¼ˆèˆŠå¿«ç…§ï¼‰æˆ–æ˜¯å‚ç›´çš„æ§‹ä»¶å›å‚³ false
         private static bool TryAxis(ElementSnapshot e, out double ux, out double uy, out double len)
         {
             ux = uy = len = 0;
@@ -509,8 +509,8 @@ namespace RevitGradingTool
             return true;
         }
 
-        // §R±¼¤@¤ù¤º«Ø±Ú¸s¡]¨Ò¦p³y«¬Àğ¡^®É¡A­ì¥»©M¥¦±µ¦Xªº¥t¤@¤ù¤Ö¤F³Q¤Á±¼ªº³¡¤À¡A¥~§Î¸òµÛÅÜ¤j©ÎÅÜ¤p¡G
-        // ³o¬O§R°£³y¦¨ªºµ²ªG¡A¤£¥t¥~ºâ¡C¼Ğ·Ç¼Ò«¬¤¤¥~®Ø¬Û±µ¡]100mm ¤º¡^ªº¤º«Ø±Ú¸s¡u¥~§Î¤£¦P¡v¡A¨Ö¶i¨º­Ó¡u¯Ê¤Ö¡v¿ù»~
+        // åˆªæ‰ä¸€ç‰‡å…§å»ºæ—ç¾¤ï¼ˆä¾‹å¦‚é€ å‹ç‰†ï¼‰æ™‚ï¼ŒåŸæœ¬å’Œå®ƒæ¥åˆçš„å¦ä¸€ç‰‡å°‘äº†è¢«åˆ‡æ‰çš„éƒ¨åˆ†ï¼Œå¤–å½¢è·Ÿè‘—è®Šå¤§æˆ–è®Šå°ï¼š
+        // é€™æ˜¯åˆªé™¤é€ æˆçš„çµæœï¼Œä¸å¦å¤–ç®—ã€‚æ¨™æº–æ¨¡å‹ä¸­å¤–æ¡†ç›¸æ¥ï¼ˆ100mm å…§ï¼‰çš„å…§å»ºæ—ç¾¤ã€Œå¤–å½¢ä¸åŒã€ï¼Œä½µé€²é‚£å€‹ã€Œç¼ºå°‘ã€éŒ¯èª¤
         private static List<CompareError> MergeJoinedShapes(List<CompareError> errors, Dictionary<long, ElementSnapshot> stdById)
         {
             var missing = errors.Where(e => e.Type == ErrorType.Missing &&
@@ -536,7 +536,7 @@ namespace RevitGradingTool
             return result;
         }
 
-        // ¨â­Ó¤º«Ø±Ú¸sªº¥~®Ø¡]¤¤¤ß ¡Ó ªø¼e°ªªº¤@¥b¡^¬O§_¬Û±µ¡]¶¡¶Z gap ¥H¤º¡^
+        // å…©å€‹å…§å»ºæ—ç¾¤çš„å¤–æ¡†ï¼ˆä¸­å¿ƒ Â± é•·å¯¬é«˜çš„ä¸€åŠï¼‰æ˜¯å¦ç›¸æ¥ï¼ˆé–“è· gap ä»¥å…§ï¼‰
         private static bool ShapeBoxesTouch(ElementSnapshot a, ElementSnapshot b, double gap)
         {
             double N(ElementSnapshot e, string k) => e.Nums.TryGetValue(k, out var v) ? v : 0;
@@ -548,11 +548,11 @@ namespace RevitGradingTool
         private static bool IsColumnKey(string key) => key == "OST_StructuralColumns" || key == "\u7d50\u69cb\u67f1";
         private static bool IsBeamKey(string key) => key == "OST_StructuralFraming" || key == "\u7d50\u69cb\u69cb\u67b6";
 
-        // ¬W¿ù¤F¡]²¾¦ì¡B¤Ø¤o¿ù¡^¡A±µ¦b³o®Ú¬W¤Wªº±ç·|¸òµÛ³Q©Ô°Ê©ÎÁYµu¡Gºâ¦b¬Wªº¿ù»~¸Ì¡A¤£¥t¥~ºâ¡C
-        // §PÂ_¡u±µ¦b¬W¤W¡v¡G¼Ğ·Ç¼Ò«¬¤¤±çªº¥ô¤@ºİÂI¡A¤ô¥­¶ZÂ÷¬W¤¤¤ß 1m ¤º¡B°ª«×¦b¬Wªº½d³òªşªñ
+        // æŸ±éŒ¯äº†ï¼ˆç§»ä½ã€å°ºå¯¸éŒ¯ï¼‰ï¼Œæ¥åœ¨é€™æ ¹æŸ±ä¸Šçš„æ¢æœƒè·Ÿè‘—è¢«æ‹‰å‹•æˆ–ç¸®çŸ­ï¼šç®—åœ¨æŸ±çš„éŒ¯èª¤è£¡ï¼Œä¸å¦å¤–ç®—ã€‚
+        // åˆ¤æ–·ã€Œæ¥åœ¨æŸ±ä¸Šã€ï¼šæ¨™æº–æ¨¡å‹ä¸­æ¢çš„ä»»ä¸€ç«¯é»ï¼Œæ°´å¹³è·é›¢æŸ±ä¸­å¿ƒ 1m å…§ã€é«˜åº¦åœ¨æŸ±çš„ç¯„åœé™„è¿‘
         private static List<CompareError> MergeColumnDrag(List<CompareError> errors, Dictionary<long, ElementSnapshot> stdById)
         {
-            // ¥uºâ¡u¬W¥»¨­°Ê¤F¡vªº¿ù¡]°¾²¾¡B±ÛÂà¡B¤Ø¤o¡^¡G¦h¥X¨Óªº¬W¡]¨Ò¦p­ì¦a­«½Æ¤@®Ú¡^¤£·|©Ô°Ê±ç¡A±ç¦Û¤vªº¿ù·Óºâ
+            // åªç®—ã€ŒæŸ±æœ¬èº«å‹•äº†ã€çš„éŒ¯ï¼ˆåç§»ã€æ—‹è½‰ã€å°ºå¯¸ï¼‰ï¼šå¤šå‡ºä¾†çš„æŸ±ï¼ˆä¾‹å¦‚åŸåœ°é‡è¤‡ä¸€æ ¹ï¼‰ä¸æœƒæ‹‰å‹•æ¢ï¼Œæ¢è‡ªå·±çš„éŒ¯ç…§ç®—
             var cols = errors.Where(e => IsColumnKey(KeyOf(e)) &&
                 (e.Type == ErrorType.WrongPosition || e.Type == ErrorType.WrongRotation || e.Type == ErrorType.WrongAttr)).ToList();
             if (cols.Count == 0) return errors;
@@ -573,7 +573,7 @@ namespace RevitGradingTool
             foreach (var kv in dragged)
             {
                 var beams = kv.Value.Select(b => b.FamilyType).Distinct();
-                kv.Key.Detail += $"\uff08\u9023\u5e36\u5f71\u97ff\u63a5\u5728\u9019\u6839\u67f1\u4e0a\u7684 {kv.Value.Count} \u6839\u6881\uff1a{string.Join("¡B", beams)}\uff09";
+                kv.Key.Detail += $"\uff08\u9023\u5e36\u5f71\u97ff\u63a5\u5728\u9019\u6839\u67f1\u4e0a\u7684 {kv.Value.Count} \u6839\u6881\uff1a{string.Join("ã€", beams)}\uff09";
             }
             return result;
         }
@@ -586,14 +586,14 @@ namespace RevitGradingTool
         }
 
 
-        // Äİ©ó¡uÃş«¬¡vªº°Ñ¼Æ¡G§ïªº¬OÃş«¬¤º®e¡A©Ò¦³¥Î³o­ÓÃş«¬ªººc¥ó·|¤@°_§ïÅÜ
+        // å±¬æ–¼ã€Œé¡å‹ã€çš„åƒæ•¸ï¼šæ”¹çš„æ˜¯é¡å‹å…§å®¹ï¼Œæ‰€æœ‰ç”¨é€™å€‹é¡å‹çš„æ§‹ä»¶æœƒä¸€èµ·æ”¹è®Š
         private static readonly HashSet<string> TypeLevelKeys = new HashSet<string>
         {
             "\u6700\u5927\u7d1a\u9ad8", "\u6700\u5c0f\u7d1a\u6df1", "\u5e73\u53f0\u539a\u5ea6", "\u6276\u624b\u9ad8\u5ea6", "\u539a\u5ea6"
         };
 
-        // ª½±µ­×§ï¤FÃş«¬¤º®e¡]¨Ò¦p§â¡u900mm ¤èºŞ¡vªº§ß¤â°ª«×§ï¦¨ 700¡^¡A¨Ï¥Î³o­ÓÃş«¬ªº¨C­Óºc¥ó³£·|¤£¦P¡C
-        // ¾Ç¥Í¥u°µ¿ù¤@¥ó¨Æ¡A©Ò¥HÃş«¬¡B®t²§¤º®e³£¬Û¦PªºÄİ©Ê¿ù»~¦X¨Ö¦¨ 1 ­Ó
+        // ç›´æ¥ä¿®æ”¹äº†é¡å‹å…§å®¹ï¼ˆä¾‹å¦‚æŠŠã€Œ900mm æ–¹ç®¡ã€çš„æ‰¶æ‰‹é«˜åº¦æ”¹æˆ 700ï¼‰ï¼Œä½¿ç”¨é€™å€‹é¡å‹çš„æ¯å€‹æ§‹ä»¶éƒ½æœƒä¸åŒã€‚
+        // å­¸ç”ŸåªåšéŒ¯ä¸€ä»¶äº‹ï¼Œæ‰€ä»¥é¡å‹ã€å·®ç•°å…§å®¹éƒ½ç›¸åŒçš„å±¬æ€§éŒ¯èª¤åˆä½µæˆ 1 å€‹
         private static List<CompareError> MergeTypeEdits(List<CompareError> errors)
         {
             var result = new List<CompareError>(errors);
@@ -614,9 +614,9 @@ namespace RevitGradingTool
         }
 
 
-        // ¾ã­Óºc¥ó¯Ê¤Ö¡]©Î¦h¾l¡^®É¡A¨Ìªş¦b¥¦¤W­±¡B¤]¤@°_¯Ê¤Öªººc¥ó¤£¥t¥~ºâ¿ù¡G
-        // ¤Ö¤@®y¼Ó±è¡×1 ­Ó¿ù»~¡]¤£¬O¼Ó±è¡Ï§ß¤â¦U¤@­Ó¡^¡F¤Ö¤@­±Àğ¡×1 ­Ó¿ù»~¡]Àğ¤Wªºªùµ¡¤£¥tºâ¡^¡C
-        // ¼Ó±èÁÙ¦b¡B¥u¬O¯Å²`©Î¥­¥x¿ù¡A¤´µM·Ó±`¦U¦Û³ø¿ù
+        // æ•´å€‹æ§‹ä»¶ç¼ºå°‘ï¼ˆæˆ–å¤šé¤˜ï¼‰æ™‚ï¼Œä¾é™„åœ¨å®ƒä¸Šé¢ã€ä¹Ÿä¸€èµ·ç¼ºå°‘çš„æ§‹ä»¶ä¸å¦å¤–ç®—éŒ¯ï¼š
+        // å°‘ä¸€åº§æ¨“æ¢¯ï¼1 å€‹éŒ¯èª¤ï¼ˆä¸æ˜¯æ¨“æ¢¯ï¼‹æ‰¶æ‰‹å„ä¸€å€‹ï¼‰ï¼›å°‘ä¸€é¢ç‰†ï¼1 å€‹éŒ¯èª¤ï¼ˆç‰†ä¸Šçš„é–€çª—ä¸å¦ç®—ï¼‰ã€‚
+        // æ¨“æ¢¯é‚„åœ¨ã€åªæ˜¯ç´šæ·±æˆ–å¹³å°éŒ¯ï¼Œä»ç„¶ç…§å¸¸å„è‡ªå ±éŒ¯
         private static List<CompareError> MergeHostedParts(List<CompareError> errors)
         {
             var result = new List<CompareError>(errors);
@@ -636,7 +636,7 @@ namespace RevitGradingTool
                         parent = p;
                     else if (e.HostId == 0 && KeyOf(e) == "OST_StairsRailing")
                     {
-                        // ¦³¨Ç¼Ò«¬ªº¼Ó±è§ß¤â¨S¦³°O¿ı¨Ìªşªº¼Ó±è¡G¥Î¦ì¸m§PÂ_¡]3m ¤º³Ìªñªº¨º®y¡^
+                        // æœ‰äº›æ¨¡å‹çš„æ¨“æ¢¯æ‰¶æ‰‹æ²’æœ‰è¨˜éŒ„ä¾é™„çš„æ¨“æ¢¯ï¼šç”¨ä½ç½®åˆ¤æ–·ï¼ˆ3m å…§æœ€è¿‘çš„é‚£åº§ï¼‰
                         parent = stairs.OrderBy(s => Dist(s, e)).FirstOrDefault(s => Dist(s, e) < 3000.0);
                     }
                     if (parent == null) continue;
@@ -656,9 +656,9 @@ namespace RevitGradingTool
         private static double Dist(CompareError a, CompareError b) =>
             Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Y - b.Y, 2) + Math.Pow(a.Z - b.Z, 2));
 
-        // ¤@°_³Q²¾°Êªººc¥óºâ¤@­Ó¿ù»~¡G¦ì²¾¶q¬Û¦P¡]®t 20mm ¤º¡A©Î¦ì²¾¶qªº 15% ¤º¡^¡B©¼¦¹¬Û¾F¡]5m ¤º¡A¥i¦ê³s¡^ªº¡u¦ì¸m°¾²¾¡v¦X¨Ö¡C
-        //   ¨Ò¡G¹j¶¡Àğ²¾¤F 1055mm¡A®ÇÃä¨â®°ªù¸òµÛ²¾¤F 965¡B1145mm¡]§½³¡¾ãÅé°¾²¾¡^¡÷ 1 ­Ó¿ù»~
-        // ¨Ò¦p¤@­±Àğ²¾¨«®É¡AÂê¦b¤@°_ªº¥t¤@­±Àğ©MÀğ¤Wªºªù¤]¸òµÛ²¾°Ê¡X¡X¾Ç¥Í¥u°µ¿ù¤F¤@¥ó¨Æ
+        // ä¸€èµ·è¢«ç§»å‹•çš„æ§‹ä»¶ç®—ä¸€å€‹éŒ¯èª¤ï¼šä½ç§»é‡ç›¸åŒï¼ˆå·® 20mm å…§ï¼Œæˆ–ä½ç§»é‡çš„ 15% å…§ï¼‰ã€å½¼æ­¤ç›¸é„°ï¼ˆ5m å…§ï¼Œå¯ä¸²é€£ï¼‰çš„ã€Œä½ç½®åç§»ã€åˆä½µã€‚
+        //   ä¾‹ï¼šéš”é–“ç‰†ç§»äº† 1055mmï¼Œæ—é‚Šå…©æ‰‡é–€è·Ÿè‘—ç§»äº† 965ã€1145mmï¼ˆå±€éƒ¨æ•´é«”åç§»ï¼‰â†’ 1 å€‹éŒ¯èª¤
+        // ä¾‹å¦‚ä¸€é¢ç‰†ç§»èµ°æ™‚ï¼Œé–åœ¨ä¸€èµ·çš„å¦ä¸€é¢ç‰†å’Œç‰†ä¸Šçš„é–€ä¹Ÿè·Ÿè‘—ç§»å‹•â€”â€”å­¸ç”ŸåªåšéŒ¯äº†ä¸€ä»¶äº‹
         private static List<CompareError> MergeGroupMoves(List<CompareError> errors)
         {
             var moves = errors.Where(e => e.Type == ErrorType.WrongPosition).ToList();
@@ -688,7 +688,7 @@ namespace RevitGradingTool
             var result = new List<CompareError>(errors);
             foreach (var grp in Enumerable.Range(0, n).GroupBy(Root).Where(g => g.Count() > 1))
             {
-                // ¥Nªíªººc¥ó¡Gµ²ºc ¡÷ Àğ ¡÷ ¼ÓªO ¡÷ ¨ä¥L¡]ªùµ¡µ¥¸òµÛ²¾°Êªº©ñ«á­±¡^
+                // ä»£è¡¨çš„æ§‹ä»¶ï¼šçµæ§‹ â†’ ç‰† â†’ æ¨“æ¿ â†’ å…¶ä»–ï¼ˆé–€çª—ç­‰è·Ÿè‘—ç§»å‹•çš„æ”¾å¾Œé¢ï¼‰
                 var members = grp.Select(i => moves[i]).OrderBy(e => MoveRank(KeyOf(e))).ToList();
                 var leader = members[0];
                 leader.Related = members.Skip(1).ToList();
@@ -711,7 +711,7 @@ namespace RevitGradingTool
             }
         }
 
-        // ¿ù»~±a¤Wºc¥óªºÃş§O¥N½X¡B±Ú¸s¡BÃş«¬¡B¤À²Õ
+        // éŒ¯èª¤å¸¶ä¸Šæ§‹ä»¶çš„é¡åˆ¥ä»£ç¢¼ã€æ—ç¾¤ã€é¡å‹ã€åˆ†çµ„
         private static CompareError Info(CompareError err, ElementSnapshot el)
         {
             err.CategoryKey = el.CategoryKey;
@@ -722,9 +722,9 @@ namespace RevitGradingTool
             return err;
         }
 
-        // ¦ì¸m°¾²¾ªº»¡©ú¡C¤ô¥­¦ì¸m¤@¼Ë¡B¥u¦³°ª«×¤£¦P®É»¡¡u¼Ğ°ª¤£¦P¡v¡]¨Ò¦p±ç©Îµ¡¥x©ñ¿ù°ª«×¡B¬W³»³]¿ù¡^¡A
-        // ¤£µM»¡¤ô¥­¦ì¸m¡A°ª«×¤]®t¶W¹L 100mm ®É¦A¸É¤@¥y°ª«×
-        public const double HeightOnlyHorizontalTol = 10.0;   // ¤ô¥­®t¦b 10mm ¤º¡Aµø¬°¥u¦³°ª«×¤£¦P
+        // ä½ç½®åç§»çš„èªªæ˜ã€‚æ°´å¹³ä½ç½®ä¸€æ¨£ã€åªæœ‰é«˜åº¦ä¸åŒæ™‚èªªã€Œæ¨™é«˜ä¸åŒã€ï¼ˆä¾‹å¦‚æ¢æˆ–çª—å°æ”¾éŒ¯é«˜åº¦ã€æŸ±é ‚è¨­éŒ¯ï¼‰ï¼Œ
+        // ä¸ç„¶èªªæ°´å¹³ä½ç½®ï¼Œé«˜åº¦ä¹Ÿå·®è¶…é 100mm æ™‚å†è£œä¸€å¥é«˜åº¦
+        public const double HeightOnlyHorizontalTol = 10.0;   // æ°´å¹³å·®åœ¨ 10mm å…§ï¼Œè¦–ç‚ºåªæœ‰é«˜åº¦ä¸åŒ
         private const double LEGACY_PAIR_RADIUS = 1500.0;
 
         private static bool IsDoorOrWindow(string key) => key == "OST_Doors" || key == "OST_Windows";
@@ -758,8 +758,8 @@ namespace RevitGradingTool
                 Detail = detail
             };
 
-        // ªù¡Bµ¡©ñ¿ùºØÃş¡G¼Ğ·Ç¬Oªù¡]¨Ò¦p¸¨¦aªùµ¡¡^¡A¾Ç¥Í¦b¦P¤@­Ó¦ì¸m¡]¦P¤@¼h¡B¤ô¥­ 60cm ¤º¡^©ñ¤Fµ¡¡A©Î¤Ï¹L¨Ó
-        // ¡÷ ºâ 1 ­ÓÃş«¬¿ù»~¡A¤£ºâ¯Ê¤Ö¡Ï¦h¾l
+        // é–€ã€çª—æ”¾éŒ¯ç¨®é¡ï¼šæ¨™æº–æ˜¯é–€ï¼ˆä¾‹å¦‚è½åœ°é–€çª—ï¼‰ï¼Œå­¸ç”Ÿåœ¨åŒä¸€å€‹ä½ç½®ï¼ˆåŒä¸€å±¤ã€æ°´å¹³ 60cm å…§ï¼‰æ”¾äº†çª—ï¼Œæˆ–åéä¾†
+        // â†’ ç®— 1 å€‹é¡å‹éŒ¯èª¤ï¼Œä¸ç®—ç¼ºå°‘ï¼‹å¤šé¤˜
         private static void PairDoorWindowSwaps(List<CompareError> missingErrors, List<CompareError> extraErrors,
             HashSet<CompareError> removed, List<CompareError> toRemove, List<CompareError> toAdd,
             Dictionary<long, ElementSnapshot> stdById, Dictionary<long, ElementSnapshot> stuById)
@@ -788,13 +788,13 @@ namespace RevitGradingTool
             }
         }
 
-        // ªùµ¡µeªk¤£¦P¡G¦h¥X¨Óªºªùµ¡ºò¶K¦b¤@­Ó¦³µe¨ìªº¼Ğ·Çªùµ¡®ÇÃä¡]¨â­Ó¼e«×½d³ò¬Û±µ¡^¡A
-        // ³q±`¬O§â¤@­Ó²Õ¦Xµ¡¡]¨Ò¦p¨¤µ¡¡^©î¦¨¨â­Óµe ¡÷ ºâ¨º­Óªùµ¡µe¿ù¡]Äİ©Ê¿ù»~¡^¡A¤£ºâ¦h¾l
+        // é–€çª—ç•«æ³•ä¸åŒï¼šå¤šå‡ºä¾†çš„é–€çª—ç·Šè²¼åœ¨ä¸€å€‹æœ‰ç•«åˆ°çš„æ¨™æº–é–€çª—æ—é‚Šï¼ˆå…©å€‹å¯¬åº¦ç¯„åœç›¸æ¥ï¼‰ï¼Œ
+        // é€šå¸¸æ˜¯æŠŠä¸€å€‹çµ„åˆçª—ï¼ˆä¾‹å¦‚è§’çª—ï¼‰æ‹†æˆå…©å€‹ç•« â†’ ç®—é‚£å€‹é–€çª—ç•«éŒ¯ï¼ˆå±¬æ€§éŒ¯èª¤ï¼‰ï¼Œä¸ç®—å¤šé¤˜
         private static void PairSplitOpenings(List<CompareError> errors, List<CompareError> missingErrors, List<CompareError> extraErrors,
             HashSet<CompareError> removed, List<CompareError> toRemove, List<CompareError> toAdd,
             List<ElementSnapshot> stdElements, Dictionary<long, ElementSnapshot> stuById)
         {
-            // ¾Ç¥Í¦³µe¨ìªº¼Ğ·Çªùµ¡¡]¦ì¸m¹ï©Î©ñ¿ù¦ì¸m³£ºâ¡^¡A¼Ğ·Ç³o­Ó¤]¨Sµeªº¸Ü·Ó­ì¥»ªº¯Ê¤Ö¡ş¦h¾l
+            // å­¸ç”Ÿæœ‰ç•«åˆ°çš„æ¨™æº–é–€çª—ï¼ˆä½ç½®å°æˆ–æ”¾éŒ¯ä½ç½®éƒ½ç®—ï¼‰ï¼Œæ¨™æº–é€™å€‹ä¹Ÿæ²’ç•«çš„è©±ç…§åŸæœ¬çš„ç¼ºå°‘ï¼å¤šé¤˜
             var stillMissing = new HashSet<long>(missingErrors.Where(m => !removed.Contains(m)).Select(m => m.StdElementId));
             foreach (var extra in extraErrors)
             {
@@ -814,7 +814,7 @@ namespace RevitGradingTool
                 if (best == null) continue;
                 removed.Add(extra);
                 toRemove.Add(extra);
-                // ³o­Ó¼Ğ·Çªùµ¡¥»¨­¤w¸g¦³¿ù¡]¨Ò¦p©î¦¨¨â­Óµe¡A¥t¤@¥b©ñ¿ù¦ì¸m¡B¤Ø¤o¤£¦P¡^¡G¨Ö¦¨¦P¤@­Ó¿ù»~¡A¤£­«½Æ°O
+                // é€™å€‹æ¨™æº–é–€çª—æœ¬èº«å·²ç¶“æœ‰éŒ¯ï¼ˆä¾‹å¦‚æ‹†æˆå…©å€‹ç•«ï¼Œå¦ä¸€åŠæ”¾éŒ¯ä½ç½®ã€å°ºå¯¸ä¸åŒï¼‰ï¼šä½µæˆåŒä¸€å€‹éŒ¯èª¤ï¼Œä¸é‡è¤‡è¨˜
                 var own = errors.Concat(toAdd).FirstOrDefault(e => e.StdElementId == best.Id && !toRemove.Contains(e) &&
                                                                   e.Type != ErrorType.Missing && e.Type != ErrorType.Extra);
                 if (own != null)
@@ -839,7 +839,7 @@ namespace RevitGradingTool
             }
         }
 
-        // °t¹ï¨ìªº¯Ê¤Ö¡Ï¦h¾l±Ú¸s©ÎÃş«¬¤£¦P¡]¤ñ¹ïÄİ©Ê®É¦³¡u±Ú¸s¡v¡uÃş«¬¡v®t²§¡FÀğ¡Bªùµ¡µ¥¥u¬İ¤Ø¤oªº·ÓÂÂºâ¦ì¸m°¾²¾¡^
+        // é…å°åˆ°çš„ç¼ºå°‘ï¼‹å¤šé¤˜æ—ç¾¤æˆ–é¡å‹ä¸åŒï¼ˆæ¯”å°å±¬æ€§æ™‚æœ‰ã€Œæ—ç¾¤ã€ã€Œé¡å‹ã€å·®ç•°ï¼›ç‰†ã€é–€çª—ç­‰åªçœ‹å°ºå¯¸çš„ç…§èˆŠç®—ä½ç½®åç§»ï¼‰
         private CompareError TypeChange(CompareError missing, CompareError extra, double dist,
             Dictionary<long, ElementSnapshot> stdById, Dictionary<long, ElementSnapshot> stuById)
         {
@@ -851,7 +851,7 @@ namespace RevitGradingTool
                 string.Join("\uff1b", msgs) + $"\uff1b\u4f4d\u7f6e\u4e5f\u5dee\u4e86 {dist:F0} mm");
         }
 
-        // °t¦¨¦ì¸m°¾²¾ªº¨â­Óºc¥ó¤è¦V¤]¤£¦P¡]¨Ò¦p°¨±íÂ¶´¡¤JÂIÂà¤F 180 «×¡A¤¤¤ß¸òµÛ²¾°Ê¡^¡G»¡©ú¸Ì¸É¤@¥y¡A¤£¥tºâ¿ù»~
+        // é…æˆä½ç½®åç§»çš„å…©å€‹æ§‹ä»¶æ–¹å‘ä¹Ÿä¸åŒï¼ˆä¾‹å¦‚é¦¬æ¡¶ç¹æ’å…¥é»è½‰äº† 180 åº¦ï¼Œä¸­å¿ƒè·Ÿè‘—ç§»å‹•ï¼‰ï¼šèªªæ˜è£¡è£œä¸€å¥ï¼Œä¸å¦ç®—éŒ¯èª¤
         private static string RotationNote(CompareError missing, CompareError extra,
             Dictionary<long, ElementSnapshot> stdById, Dictionary<long, ElementSnapshot> stuById)
         {
@@ -860,9 +860,9 @@ namespace RevitGradingTool
             return $"\uff1b\u65b9\u5411\u4e5f\u4e0d\u540c\uff1a\u65cb\u8f49\u89d2\u5ea6\u61c9\u70ba {s.Rotation:F1}\u00b0\uff0c\u5b78\u751f\u7684\u662f {t.Rotation:F1}\u00b0";
         }
 
-        // ­ì¦a­«½Æ©ñªººc¥ó¡]©M¥t¤@­Ó¦PÃş«¬ªº¾Ç¥Íºc¥ó¦ì¸m§¹¥ş¤@¼Ë¡^´N¬O¡u­«½Æ¡v¡A¤£®³¥h°tªşªñ¯Ê¤Öªººc¥ó
-        // ¡]¨Ò¦p¤W¤@¼hªº¼Ó±è³Q§R¡B¤U¤@¼hªº¼Ó±è¤S­ì¦a¦h©ñ¤@®y¡A¤£¬O¡u¼Ó±è©ñ¿ù¼Ó¼h¡v¡^¡C
-        // ¦P¤@³B¦n´X­Ó³£¬O¦h¾lªº¡]¾ã²Õ·h¨«¤S­«½Æ¡^¡A¯d¤@­Ó¥i¥H°t
+        // åŸåœ°é‡è¤‡æ”¾çš„æ§‹ä»¶ï¼ˆå’Œå¦ä¸€å€‹åŒé¡å‹çš„å­¸ç”Ÿæ§‹ä»¶ä½ç½®å®Œå…¨ä¸€æ¨£ï¼‰å°±æ˜¯ã€Œé‡è¤‡ã€ï¼Œä¸æ‹¿å»é…é™„è¿‘ç¼ºå°‘çš„æ§‹ä»¶
+        // ï¼ˆä¾‹å¦‚ä¸Šä¸€å±¤çš„æ¨“æ¢¯è¢«åˆªã€ä¸‹ä¸€å±¤çš„æ¨“æ¢¯åˆåŸåœ°å¤šæ”¾ä¸€åº§ï¼Œä¸æ˜¯ã€Œæ¨“æ¢¯æ”¾éŒ¯æ¨“å±¤ã€ï¼‰ã€‚
+        // åŒä¸€è™•å¥½å¹¾å€‹éƒ½æ˜¯å¤šé¤˜çš„ï¼ˆæ•´çµ„æ¬èµ°åˆé‡è¤‡ï¼‰ï¼Œç•™ä¸€å€‹å¯ä»¥é…
         private static HashSet<CompareError> DuplicateExtras(List<CompareError> extraErrors, List<ElementSnapshot> stuElements,
             Dictionary<long, ElementSnapshot> stuById)
         {
@@ -896,8 +896,8 @@ namespace RevitGradingTool
                    (Near(a.StartX, a.StartY, b.EndX, b.EndY) && Near(a.EndX, a.EndY, b.StartX, b.StartY));
         }
 
-        // ¼Ó¼h°ªµ{¿ù³s±aªºÀğ°ª®t¡GÀğªº³»³¡©Î©³³¡±µ¦b²¾°Ê¹Lªº¼Ó¼h¤W¡AÀğ°ª­è¦n®t³o¤@¼h²¾°Êªº¶q
-        // ¡]³»³¡¬ù§ô¦³°¾²¾®É¡A«e­±¨Ì¼Ó¼h´«ºâ¥i¯à¨S´«¨ì¡^¡÷ ¬O¼Ó¼h³y¦¨ªº¡A¤£¥t¥~ºâ¡A°O¦b¨º¤@¼hªº¼Ó¼h¿ù»~»¡©ú¸Ì
+        // æ¨“å±¤é«˜ç¨‹éŒ¯é€£å¸¶çš„ç‰†é«˜å·®ï¼šç‰†çš„é ‚éƒ¨æˆ–åº•éƒ¨æ¥åœ¨ç§»å‹•éçš„æ¨“å±¤ä¸Šï¼Œç‰†é«˜å‰›å¥½å·®é€™ä¸€å±¤ç§»å‹•çš„é‡
+        // ï¼ˆé ‚éƒ¨ç´„æŸæœ‰åç§»æ™‚ï¼Œå‰é¢ä¾æ¨“å±¤æ›ç®—å¯èƒ½æ²’æ›åˆ°ï¼‰â†’ æ˜¯æ¨“å±¤é€ æˆçš„ï¼Œä¸å¦å¤–ç®—ï¼Œè¨˜åœ¨é‚£ä¸€å±¤çš„æ¨“å±¤éŒ¯èª¤èªªæ˜è£¡
         private static List<CompareError> DropLevelSideEffects(List<CompareError> errors, List<CompareError> levelErrors,
             List<LevelSnapshot> levels)
         {
@@ -941,9 +941,9 @@ namespace RevitGradingTool
 
         private static string BoxText(ElementSnapshot e) => $"{e.BoxMaxX - e.BoxMinX:F0} x {e.BoxMaxY - e.BoxMinY:F0} mm";
 
-        // ¼ÓªO¤Á¶ô¤è¦¡¤£¦P¡G¼Ğ·Ç©M¾Ç¥Íªº¼ÓªO¦b¦P¤@­Ó°ª«×¡B¥~®Ø¤j´T­«Å|¡A¦ı¤À¶ô¤£¦P¡]¨Ò¦p¼Ğ·Ç 2 ¶ô¡B¾Ç¥Íµe¦¨ 1 ¶ô¡^¡A
-        // ¤¤¤ßÂI®t«Ü»·¡B¨Ì¶ZÂ÷°t¤£°_¨Ó ¡÷ ºâ¨º¶ô¼ÓªOµe¿ù¡]1 ­ÓÄİ©Ê¿ù»~¡^¡A¤£ºâ¯Ê¤Ö¡Ï¦h¾l¡C
-        // »İ­n¼ÓªOªº¥~®Ø¸ê®Æ¡]·sª©§Ö·Ó¤~¦³¡FÂÂ§Ö·Ó·Ó­ì¥»ªº¯Ê¤Ö¡Ï¦h¾l¡^
+        // æ¨“æ¿åˆ‡å¡Šæ–¹å¼ä¸åŒï¼šæ¨™æº–å’Œå­¸ç”Ÿçš„æ¨“æ¿åœ¨åŒä¸€å€‹é«˜åº¦ã€å¤–æ¡†å¤§å¹…é‡ç–Šï¼Œä½†åˆ†å¡Šä¸åŒï¼ˆä¾‹å¦‚æ¨™æº– 2 å¡Šã€å­¸ç”Ÿç•«æˆ 1 å¡Šï¼‰ï¼Œ
+        // ä¸­å¿ƒé»å·®å¾ˆé ã€ä¾è·é›¢é…ä¸èµ·ä¾† â†’ ç®—é‚£å¡Šæ¨“æ¿ç•«éŒ¯ï¼ˆ1 å€‹å±¬æ€§éŒ¯èª¤ï¼‰ï¼Œä¸ç®—ç¼ºå°‘ï¼‹å¤šé¤˜ã€‚
+        // éœ€è¦æ¨“æ¿çš„å¤–æ¡†è³‡æ–™ï¼ˆæ–°ç‰ˆå¿«ç…§æ‰æœ‰ï¼›èˆŠå¿«ç…§ç…§åŸæœ¬çš„ç¼ºå°‘ï¼‹å¤šé¤˜ï¼‰
         private static void PairFloorPieces(List<CompareError> missingErrors, List<CompareError> extraErrors,
             HashSet<CompareError> removed, List<CompareError> toRemove, List<CompareError> toAdd,
             Dictionary<long, ElementSnapshot> stdById, Dictionary<long, ElementSnapshot> correctedById)
@@ -952,7 +952,7 @@ namespace RevitGradingTool
             ElementSnapshot StdOf(CompareError e) => stdById.TryGetValue(e.StdElementId, out var s) ? s : null;
             ElementSnapshot StuOf(CompareError e) => correctedById.TryGetValue(e.StuElementId, out var s) ? s : null;
 
-            // ­«Å|ªº¯Ê¤Ö¡B¦h¾l¼ÓªO³s¦¨¤@²Õ¡]¼Ğ·Ç 2 ¶ô¹ï¾Ç¥Í 1 ¶ô¡B¼Ğ·Ç 1 ¶ô¹ï¾Ç¥Í 2 ¶ô¡K¡^¡A¨C¤@²Õºâ 1 ­Ó¿ù»~
+            // é‡ç–Šçš„ç¼ºå°‘ã€å¤šé¤˜æ¨“æ¿é€£æˆä¸€çµ„ï¼ˆæ¨™æº– 2 å¡Šå°å­¸ç”Ÿ 1 å¡Šã€æ¨™æº– 1 å¡Šå°å­¸ç”Ÿ 2 å¡Šâ€¦ï¼‰ï¼Œæ¯ä¸€çµ„ç®— 1 å€‹éŒ¯èª¤
             var ms = missingErrors.Where(m => !removed.Contains(m) && IsFloor(m) && HasBoxXY(StdOf(m))).ToList();
             var xs = extraErrors.Where(x => !removed.Contains(x) && IsFloor(x) && HasBoxXY(StuOf(x))).ToList();
             if (ms.Count == 0 || xs.Count == 0) return;
@@ -981,8 +981,8 @@ namespace RevitGradingTool
             }
         }
 
-        // Àğ¤À¬q¤è¦¡¤£¦P¡G¼Ğ·Ç¦b¦P¤@ª½½u¤W¤À¦¨¦n´X­±¡]¨Ò¦p¤¤¶¡¦³¬W¡^¡A¾Ç¥Íµe¦¨¤@­±ªøÀğ¡A©Î¤Ï¹L¨Ó¡C
-        // ¤¤¤ßÂI®t«Ü»·¡B¨Ì¶ZÂ÷°t¤£°_¨Ó ¡÷ ¦P¤@ª½½u¤W­«Å|ªº¯Ê¤Ö¡ş¦h¾lÀğ¦X¦¨ 1 ­Ó¡uµeªk¤£¦P¡v¡A¤£ºâ¯Ê¤Ö¡Ï¦h¾l
+        // ç‰†åˆ†æ®µæ–¹å¼ä¸åŒï¼šæ¨™æº–åœ¨åŒä¸€ç›´ç·šä¸Šåˆ†æˆå¥½å¹¾é¢ï¼ˆä¾‹å¦‚ä¸­é–“æœ‰æŸ±ï¼‰ï¼Œå­¸ç”Ÿç•«æˆä¸€é¢é•·ç‰†ï¼Œæˆ–åéä¾†ã€‚
+        // ä¸­å¿ƒé»å·®å¾ˆé ã€ä¾è·é›¢é…ä¸èµ·ä¾† â†’ åŒä¸€ç›´ç·šä¸Šé‡ç–Šçš„ç¼ºå°‘ï¼å¤šé¤˜ç‰†åˆæˆ 1 å€‹ã€Œç•«æ³•ä¸åŒã€ï¼Œä¸ç®—ç¼ºå°‘ï¼‹å¤šé¤˜
         private static void PairWallPieces(List<CompareError> errors, List<CompareError> missingErrors, List<CompareError> extraErrors,
             HashSet<CompareError> removed, List<CompareError> toRemove, List<CompareError> toAdd,
             List<ElementSnapshot> stdElements, List<ElementSnapshot> stuElements, Dictionary<long, ElementSnapshot> stuById,
@@ -990,7 +990,7 @@ namespace RevitGradingTool
         {
             bool IsWall(ElementSnapshot e) => e != null && KeyOf(e) == "OST_Walls" && TryAxis(e, out _, out _, out _);
             var stdWalls = stdElements.Where(IsWall).ToList();
-            var stuWalls = stuElements.Where(IsWall).ToList();   // ¾Ç¥Íªº¤w®Õ¥¿¾ã´É°¾²¾
+            var stuWalls = stuElements.Where(IsWall).ToList();   // å­¸ç”Ÿçš„å·²æ ¡æ­£æ•´æ£Ÿåç§»
             if (stdWalls.Count == 0 || stuWalls.Count == 0) return;
             var stdIndex = new Dictionary<long, int>();
             for (int i = 0; i < stdWalls.Count; i++) if (!stdIndex.ContainsKey(stdWalls[i].Id)) stdIndex[stdWalls[i].Id] = i;
@@ -1033,7 +1033,7 @@ namespace RevitGradingTool
                 usedStu.Add(j);
             }
             if (usedStd.Count == 0) return;
-            // ¦P¤@¬q¤W¨ä¥L­«Å|ªºÀğ¤]ºâ¶i¨Ó¡]¼Ğ·Ç 2 ­±¡B¾Ç¥Í 1 ­±®É¡A¦³°t¨ìªº¨º¤@­±¤]­nºâ¡^
+            // åŒä¸€æ®µä¸Šå…¶ä»–é‡ç–Šçš„ç‰†ä¹Ÿç®—é€²ä¾†ï¼ˆæ¨™æº– 2 é¢ã€å­¸ç”Ÿ 1 é¢æ™‚ï¼Œæœ‰é…åˆ°çš„é‚£ä¸€é¢ä¹Ÿè¦ç®—ï¼‰
             foreach (int j in usedStu.ToList())
                 for (int i = 0; i < ns; i++)
                     if (LineOverlap(stuWalls[j], stdWalls[i]) > 0) { parent[Root(i)] = Root(ns + j); usedStd.Add(i); }
@@ -1041,7 +1041,7 @@ namespace RevitGradingTool
                 for (int j = 0; j < stuWalls.Count; j++)
                     if (LineOverlap(stdWalls[i], stuWalls[j]) > 0) { parent[Root(i)] = Root(ns + j); usedStu.Add(j); }
 
-            var sameSplit = new SortedDictionary<string, int>(StringComparer.Ordinal);   // ¥u¬O¤À¬q¤£¦Pªº¬q¼Æ¡]¨C¼h¡^
+            var sameSplit = new SortedDictionary<string, int>(StringComparer.Ordinal);   // åªæ˜¯åˆ†æ®µä¸åŒçš„æ®µæ•¸ï¼ˆæ¯å±¤ï¼‰
             foreach (var comp in usedStd.Concat(usedStu.Select(j => ns + j)).GroupBy(Root))
             {
                 var sIdx = comp.Where(k => k < ns).ToList();
@@ -1056,7 +1056,7 @@ namespace RevitGradingTool
 
                 double lenS = sIdx.Sum(i => Length(stdWalls[i])), lenT = tIdx.Sum(j => Length(stuWalls[j]));
 
-                // ¥u¬O¤À¬q¤è¦¡¤£¦P¡BÀğµeªº½d³ò¤@¼Ë¡]¨Ò¦p¦bªù¤fÂ_¶}¡B©Î¤@­±ªøÀğ¬ï¹L¬W¤l¡^¡G¼Ò«¬¬İ°_¨Ó¤@¼Ë¡A¥u´£¿ô¡B¤£ºâ¿ù
+                // åªæ˜¯åˆ†æ®µæ–¹å¼ä¸åŒã€ç‰†ç•«çš„ç¯„åœä¸€æ¨£ï¼ˆä¾‹å¦‚åœ¨é–€å£æ–·é–‹ã€æˆ–ä¸€é¢é•·ç‰†ç©¿éæŸ±å­ï¼‰ï¼šæ¨¡å‹çœ‹èµ·ä¾†ä¸€æ¨£ï¼Œåªæé†’ã€ä¸ç®—éŒ¯
                 var s0a = stdWalls[sIdx[0]];
                 double coverS = UnionOnAxis(s0a, sIdx.Select(i => stdWalls[i]));
                 double coverT = UnionOnAxis(s0a, tIdx.Select(j => stuWalls[j]));
@@ -1070,12 +1070,12 @@ namespace RevitGradingTool
 
                 string piece = $"\u9019\u4e00\u6bb5\u6a19\u6e96\u662f {sIdx.Count} \u9762\u7246\uff08\u5171 {lenS:F0} mm\uff09\uff0c\u5b78\u751f\u756b\u6210 {tIdx.Count} \u9762\uff08\u5171 {lenT:F0} mm\uff09";
 
-                // ³o¤@¬q¸ÌªºÀğ¥»¨­¤w¸g¦³¿ù¡]¨Ò¦pÀğ°ª¤£¹ï¡^¡G¨Ö¦¨¦P¤@­Ó¿ù»~¡A¤£­«½Æ°O
+                // é€™ä¸€æ®µè£¡çš„ç‰†æœ¬èº«å·²ç¶“æœ‰éŒ¯ï¼ˆä¾‹å¦‚ç‰†é«˜ä¸å°ï¼‰ï¼šä½µæˆåŒä¸€å€‹éŒ¯èª¤ï¼Œä¸é‡è¤‡è¨˜
                 var own = errors.Concat(toAdd).FirstOrDefault(e => !toRemove.Contains(e) && e.Type != ErrorType.Missing &&
                     e.Type != ErrorType.Extra && (sIds.Contains(e.StdElementId) || tIds.Contains(e.StuElementId)));
                 if (own != null)
                 {
-                    // ­ì¥»ªº¿ù»~¥u¬O¦]¬°¤À¬q¤£¦P¡B¨â­±Àğ¤¤¤ßÂI¤£¦P¦Ó°t¦¨¡u¦ì¸m°¾²¾¡v¡G§ï»¡µeªk¤£¦P
+                    // åŸæœ¬çš„éŒ¯èª¤åªæ˜¯å› ç‚ºåˆ†æ®µä¸åŒã€å…©é¢ç‰†ä¸­å¿ƒé»ä¸åŒè€Œé…æˆã€Œä½ç½®åç§»ã€ï¼šæ”¹èªªç•«æ³•ä¸åŒ
                     bool artifact = own.Type == ErrorType.WrongPosition && sIds.Contains(own.StdElementId) && tIds.Contains(own.StuElementId);
                     own.Type = ErrorType.WrongAttr;
                     own.Magnitude = double.NaN;
@@ -1113,7 +1113,7 @@ namespace RevitGradingTool
                             string.Join("\u3001", sameSplit.Select(kv => kv.Key + " " + kv.Value)) + "\uff09");
         }
 
-        // ¤@²ÕÀğ§ë¼v¨ì axis ¨º­±Àğªº¤è¦V¤W¡A¦X°_¨Ó»\¦íªºªø«×
+        // ä¸€çµ„ç‰†æŠ•å½±åˆ° axis é‚£é¢ç‰†çš„æ–¹å‘ä¸Šï¼Œåˆèµ·ä¾†è“‹ä½çš„é•·åº¦
         private static List<(double A, double B)> Intervals(ElementSnapshot axis, IEnumerable<ElementSnapshot> walls)
         {
             TryAxis(axis, out double ux, out double uy, out _);
@@ -1153,8 +1153,8 @@ namespace RevitGradingTool
 
         private static double Length(ElementSnapshot e) => TryAxis(e, out _, out _, out double len) ? len : 0;
 
-        // ¨â­±Àğ¦b¦P¤@ª½½u¤W¡]¥­¦æ 2¢X ¤º¡B°¼¦V¶ZÂ÷¦bÀğ«p©Î 15cm ¤º¡B©³³¡°ª«×®t 30cm ¤º¡B«p«×¬Û¦P¡^®É­«Å|ªºªø«×¡F
-        // ­«Å|¤£¨ì¸ûµu¨º¤@­±ªº¤@¥b¦^¶Ç 0
+        // å…©é¢ç‰†åœ¨åŒä¸€ç›´ç·šä¸Šï¼ˆå¹³è¡Œ 2Â° å…§ã€å´å‘è·é›¢åœ¨ç‰†åšæˆ– 15cm å…§ã€åº•éƒ¨é«˜åº¦å·® 30cm å…§ã€åšåº¦ç›¸åŒï¼‰æ™‚é‡ç–Šçš„é•·åº¦ï¼›
+        // é‡ç–Šä¸åˆ°è¼ƒçŸ­é‚£ä¸€é¢çš„ä¸€åŠå›å‚³ 0
         private static double LineOverlap(ElementSnapshot a, ElementSnapshot b)
         {
             if (!TryAxis(a, out double ux, out double uy, out double la) || !TryAxis(b, out double vx, out double vy, out double lb)) return 0;
@@ -1176,7 +1176,7 @@ namespace RevitGradingTool
             if (Math.Sqrt(dx * dx + dy * dy) < HeightOnlyHorizontalTol && Math.Abs(dz) >= 1.0)
             {
                 string dir = dz > 0 ? "\u9ad8\u4e86" : "\u4f4e\u4e86";
-                // ¬Wªº°ª«×¥Î¥~®Ø¤¤¤ß¡G¬W³»©Î¬W©³³]¿ù¡A¤¤¤ß°ª«×´N·|ÅÜ
+                // æŸ±çš„é«˜åº¦ç”¨å¤–æ¡†ä¸­å¿ƒï¼šæŸ±é ‚æˆ–æŸ±åº•è¨­éŒ¯ï¼Œä¸­å¿ƒé«˜åº¦å°±æœƒè®Š
                 string hint = KeyOf(std) == "OST_StructuralColumns" ? "\uff08\u67f1\u7684\u4e2d\u5fc3\u9ad8\u5ea6\u4e0d\u540c\uff0c\u53ef\u80fd\u662f\u67f1\u9802\u6216\u67f1\u5e95\u7684\u9ad8\u5ea6\u8a2d\u932f\uff09" : "";
                 return $"\u3010{std.Category}\u3011\u6a19\u9ad8\u4e0d\u540c\uff1a\u61c9\u70ba Z={std.Z:F0}\uff0c\u5b78\u751f\u653e\u5728 Z={stu.Z:F0}\uff08{dir} {Math.Abs(dz):F0} mm\uff09{hint}\uff08\u6a13\u5c64\uff1a{std.Level}\uff09";
             }
@@ -1184,21 +1184,21 @@ namespace RevitGradingTool
                    (Math.Abs(dz) > 100 ? $"\uff1b\u9ad8\u5ea6\u61c9\u70ba Z={std.Z:F0}\uff0c\u5b78\u751f\u653e\u5728 Z={stu.Z:F0}\uff08\u6a13\u5c64\uff1a{std.Level}\uff09" : "");
         }
 
-        // Åã¥Ü¥Î¡G¡u±Ú¸s Ãş«¬¡v¡]¨t²Î±Ú¸s©Î±Ú¸s¦WºÙ¸òÃş«¬¤@¼Ë®É¥uÅã¥ÜÃş«¬¡^
+        // é¡¯ç¤ºç”¨ï¼šã€Œæ—ç¾¤ é¡å‹ã€ï¼ˆç³»çµ±æ—ç¾¤æˆ–æ—ç¾¤åç¨±è·Ÿé¡å‹ä¸€æ¨£æ™‚åªé¡¯ç¤ºé¡å‹ï¼‰
         private static string Describe(ElementSnapshot el)
         {
             if (string.IsNullOrEmpty(el.FamilyName) || el.FamilyName == el.FamilyType) return el.FamilyType;
             return $"{el.FamilyName} {el.FamilyType}";
         }
 
-        // Ãş§O¤ñ¹ï¥ÎªºÁä¡G¦³Ãş§O¥N½X¥Î¥N½X¡]¤£¨ü Revit ¤¶­±»y¨¥¼vÅT¡^¡AÂÂªº§Ö·Ó¨S¦³¥N½X´N¥ÎÃş§O¦WºÙ
+        // é¡åˆ¥æ¯”å°ç”¨çš„éµï¼šæœ‰é¡åˆ¥ä»£ç¢¼ç”¨ä»£ç¢¼ï¼ˆä¸å— Revit ä»‹é¢èªè¨€å½±éŸ¿ï¼‰ï¼ŒèˆŠçš„å¿«ç…§æ²’æœ‰ä»£ç¢¼å°±ç”¨é¡åˆ¥åç¨±
         private static string KeyOf(ElementSnapshot el) =>
             string.IsNullOrEmpty(el.CategoryKey) ? el.Category : el.CategoryKey;
 
         private static string KeyOf(CompareError err) =>
             string.IsNullOrEmpty(err.CategoryKey) ? err.Category : err.CategoryKey;
 
-        // ­ì¥»´N¦³¤ñ¹ïªº 6 ­ÓÃş§O
+        // åŸæœ¬å°±æœ‰æ¯”å°çš„ 6 å€‹é¡åˆ¥
         private static readonly HashSet<string> LegacyKeys = new HashSet<string>
         {
             "OST_StructuralColumns", "OST_StructuralFraming", "OST_Walls", "OST_Floors", "OST_Doors", "OST_Windows",
@@ -1207,9 +1207,9 @@ namespace RevitGradingTool
 
         private static bool IsLegacy(string key) => LegacyKeys.Contains(key ?? "");
 
-        // ºc¥óÃş§O¿z¿ï¡A¨Ì·Ó Revit¡u¿z¿ï²M³æ¡vªº±M·~¤ÀÃş¡]«Ø¿v¡Bµ²ºc¡B¾÷±ñ¡B¹q®ğ¡B°tºŞ¡B°òÂ¦µ²ºc¡^¡C
-        // ¸ò Revit ¤@¼Ë¡A¤@­ÓÃş§O¥i¥H¦P®ÉÄİ©ó¦n´X­Ó±M·~¡]¨Ò¦pÀğ¡B¼ÓªO¬O«Ø¿v¤]¬Oµ²ºc¡^¡C
-        // Revit API Åª¤£¨ì³o¥÷¤ÀÃş¡A©Ò¥H¼g¦b³o¸Ì¡F¨S¦C¨ìªºÃş§OÂk¦b«Ø¿v¡C
+        // æ§‹ä»¶é¡åˆ¥ç¯©é¸ï¼Œä¾ç…§ Revitã€Œç¯©é¸æ¸…å–®ã€çš„å°ˆæ¥­åˆ†é¡ï¼ˆå»ºç¯‰ã€çµæ§‹ã€æ©Ÿæ¢°ã€é›»æ°£ã€é…ç®¡ã€åŸºç¤çµæ§‹ï¼‰ã€‚
+        // è·Ÿ Revit ä¸€æ¨£ï¼Œä¸€å€‹é¡åˆ¥å¯ä»¥åŒæ™‚å±¬æ–¼å¥½å¹¾å€‹å°ˆæ¥­ï¼ˆä¾‹å¦‚ç‰†ã€æ¨“æ¿æ˜¯å»ºç¯‰ä¹Ÿæ˜¯çµæ§‹ï¼‰ã€‚
+        // Revit API è®€ä¸åˆ°é€™ä»½åˆ†é¡ï¼Œæ‰€ä»¥å¯«åœ¨é€™è£¡ï¼›æ²’åˆ—åˆ°çš„é¡åˆ¥æ­¸åœ¨å»ºç¯‰ã€‚
         private const string ARCH = "\u5efa\u7bc9", STRU = "\u7d50\u69cb", MECH = "\u6a5f\u68b0",
             ELEC = "\u96fb\u6c23", PIPE = "\u914d\u7ba1", INFRA = "\u57fa\u790e\u7d50\u69cb";
 
@@ -1239,26 +1239,26 @@ namespace RevitGradingTool
                     return new[] { PIPE };
                 case "OST_Toposolid": case "OST_Topography":
                     return new[] { ARCH, INFRA };
-                default:   // ªù¡Bµ¡¡B«Î³»¡B¤ÑªáªO¡B©Y¹D¡B¼Ó±è¡BÄæ§ı§ß¤â¡B±c¹õ¡B®a¨ã¡BÃoÂd¡B¯S»s³]³Æ¡K
+                default:   // é–€ã€çª—ã€å±‹é ‚ã€å¤©èŠ±æ¿ã€å¡é“ã€æ¨“æ¢¯ã€æ¬„æ†æ‰¶æ‰‹ã€å¸·å¹•ã€å®¶å…·ã€æ«¥æ«ƒã€ç‰¹è£½è¨­å‚™â€¦
                     return new[] { ARCH };
             }
         }
 
-        // ¿ù»~ªº¡u¤À²Õ¡vÄæ¦ì¡]Excel ³ø§i¤]¥Î¡^¡G©ÒÄİ±M·~¥Î¡u¡B¡v³s±µ
+        // éŒ¯èª¤çš„ã€Œåˆ†çµ„ã€æ¬„ä½ï¼ˆExcel å ±å‘Šä¹Ÿç”¨ï¼‰ï¼šæ‰€å±¬å°ˆæ¥­ç”¨ã€Œã€ã€é€£æ¥
         public static string GroupOf(string key) => string.Join("\u3001", DisciplinesOf(key));
 
-        // ¿ù»~¬O§_Äİ©ó­±ªO¿ïªº±M·~
+        // éŒ¯èª¤æ˜¯å¦å±¬æ–¼é¢æ¿é¸çš„å°ˆæ¥­
         public static bool InGroup(CompareError e, string group) =>
             group == ALL_GROUPS || (e.Group ?? "").Split('\u3001').Contains(group);
 
-        // ±ÛÂà¨¤®t¡]0~180¢X¡^¡C½u«¬ºc¥ó¡]Àğ¡B±ç¡BºŞ½u¡^±q­ş¤@ºİ¶}©lµe³£¤@¼Ë¡A¥u¤ñ¨ì 90¢X
+        // æ—‹è½‰è§’å·®ï¼ˆ0~180Â°ï¼‰ã€‚ç·šå‹æ§‹ä»¶ï¼ˆç‰†ã€æ¢ã€ç®¡ç·šï¼‰å¾å“ªä¸€ç«¯é–‹å§‹ç•«éƒ½ä¸€æ¨£ï¼Œåªæ¯”åˆ° 90Â°
         private static double RotationDiff(ElementSnapshot a, ElementSnapshot b)
         {
             double d = Math.Abs(a.Rotation - b.Rotation) % 360;
             if (d > 180) d = 360 - d;
             if (a.IsLinear && b.IsLinear && d > 90) d = 180 - d;
 
-            // ¬W¡B¿W¥ß°òÂ¦¬O¹ïºÙªº¡G¯x§ÎÂà 180 «×¡B¥¿¤è§ÎÂà 90 «×¥~§Î§¹¥ş¤@¼Ë¡A¶ê¬W«ç»òÂà³£¤@¼Ë¡A¤£ºâ±ÛÂà¿ù»~
+            // æŸ±ã€ç¨ç«‹åŸºç¤æ˜¯å°ç¨±çš„ï¼šçŸ©å½¢è½‰ 180 åº¦ã€æ­£æ–¹å½¢è½‰ 90 åº¦å¤–å½¢å®Œå…¨ä¸€æ¨£ï¼Œåœ“æŸ±æ€éº¼è½‰éƒ½ä¸€æ¨£ï¼Œä¸ç®—æ—‹è½‰éŒ¯èª¤
             double sym = SymmetryAngle(a);
             if (sym != 0 && SymmetryAngle(b) != 0)
             {
@@ -1269,8 +1269,8 @@ namespace RevitGradingTool
             return d;
         }
 
-        // Âà´X«×«á¥~§Î§¹¥ş¤@¼Ë¡G¯x§Î¬W 180¡B¥¿¤è§Î¬W 90¡]Ãş«¬¦WºÙ¨Ò¦p¡u40 x 40cm¡v¡^¡B¶ê¬W -1¡]¥ô¦ó¨¤«×¡^¡F
-        // ¤£¬O¬W©Î°òÂ¦¦^¶Ç 0¡]ªùµ¡¡B½Ã¯D¡B³]³ÆÂà 180 «×¤è¦V´N¤Ï¤F¡A·Ó±`ºâ±ÛÂà¿ù»~¡^
+        // è½‰å¹¾åº¦å¾Œå¤–å½¢å®Œå…¨ä¸€æ¨£ï¼šçŸ©å½¢æŸ± 180ã€æ­£æ–¹å½¢æŸ± 90ï¼ˆé¡å‹åç¨±ä¾‹å¦‚ã€Œ40 x 40cmã€ï¼‰ã€åœ“æŸ± -1ï¼ˆä»»ä½•è§’åº¦ï¼‰ï¼›
+        // ä¸æ˜¯æŸ±æˆ–åŸºç¤å›å‚³ 0ï¼ˆé–€çª—ã€è¡›æµ´ã€è¨­å‚™è½‰ 180 åº¦æ–¹å‘å°±åäº†ï¼Œç…§å¸¸ç®—æ—‹è½‰éŒ¯èª¤ï¼‰
         private static double SymmetryAngle(ElementSnapshot e)
         {
             string key = KeyOf(e);
@@ -1294,10 +1294,10 @@ namespace RevitGradingTool
             return elements.FindAll(el => floorSet.Contains(el.Level ?? ""));
         }
 
-        // ¼Ó¼h½d³ò¡G¡uB1¡ãFL3¡v¡×¥Ñ¤U©¹¤W B1 ¨ì FL3 ªº¨C¤@¼h¡]¤À¶¥¬q§@·~¥Î¦P¤@­Ó¼Ğ·Ç¼Ò«¬®É¡A¥u¤ñ¹ï¡B¥uµû¤À³o´X¼h¡^
-        public const string FLOOR_RANGE_SEP = "\uff5e";   // ¡ã
+        // æ¨“å±¤ç¯„åœï¼šã€ŒB1ï½FL3ã€ï¼ç”±ä¸‹å¾€ä¸Š B1 åˆ° FL3 çš„æ¯ä¸€å±¤ï¼ˆåˆ†éšæ®µä½œæ¥­ç”¨åŒä¸€å€‹æ¨™æº–æ¨¡å‹æ™‚ï¼Œåªæ¯”å°ã€åªè©•åˆ†é€™å¹¾å±¤ï¼‰
+        public const string FLOOR_RANGE_SEP = "\uff5e";   // ï½
 
-        // ¨Ì°ªµ{¥Ñ¤U©¹¤W±Æ¼Ó¼h¡]§Ö·Ó¦³¼Ó¼h°ªµ{´N¥Î°ªµ{¡AÂÂ§Ö·Ó¥Îºc¥óªº°ª«×¡^
+        // ä¾é«˜ç¨‹ç”±ä¸‹å¾€ä¸Šæ’æ¨“å±¤ï¼ˆå¿«ç…§æœ‰æ¨“å±¤é«˜ç¨‹å°±ç”¨é«˜ç¨‹ï¼ŒèˆŠå¿«ç…§ç”¨æ§‹ä»¶çš„é«˜åº¦ï¼‰
         public static List<string> OrderFloors(IEnumerable<string> floors,
             Dictionary<string, (double MinZ, double MaxZ)> floorRanges, List<LevelSnapshot> levels)
         {
@@ -1311,7 +1311,7 @@ namespace RevitGradingTool
             return floors.Distinct().OrderBy(Elev).ThenBy(f => f, StringComparer.Ordinal).ToList();
         }
 
-        // ¿ïªº¼Ó¼h¥]§t­ş´X¼h¡F¥ş³¡¼Ó¼h¦^¶Ç null
+        // é¸çš„æ¨“å±¤åŒ…å«å“ªå¹¾å±¤ï¼›å…¨éƒ¨æ¨“å±¤å›å‚³ null
         public static HashSet<string> FloorsOf(string selectedFloor,
             Dictionary<string, (double MinZ, double MaxZ)> floorRanges, List<LevelSnapshot> levels)
         {
@@ -1328,10 +1328,10 @@ namespace RevitGradingTool
 
         private XYZOffset CalcOffset(ModelSnapshot standard, ModelSnapshot student)
         {
-            // °t¹ï§ë²¼¡G®³¦PÃş§Oªº¨C¤@¹ïºc¥ó¡]¼Ğ·Ç ¡Ñ ¾Ç¥Í¡^¦Uºâ¤@­Ó­Ô¿ï°¾²¾¡A
-            // ¿ï¡u®M¥Î«á¯à¹ï¤W³Ì¦hºc¥ó¡vªº¨º­Ó¡C¤£¨ü«Ø¼Ò¶¶§Ç¼vÅT¡A
-            // ¾Ç¥Í¤Ö´X®Ú©Î¦h´X®Úºc¥ó¤]¤£·|§â°¾²¾©Ô¨«¡]¥­§¡®y¼Ğ·|³Q©Ô°¾¡^¡C
-            // Àu¥ı¥Îµ²ºc¬W§ë²¼¡F¨S¦³¬Wªº¼Ó¼h¡]¨Ò¦p«Î³»¼h¡^§ï¥Î±ç¡BÀğ¡B¼ÓªO
+            // é…å°æŠ•ç¥¨ï¼šæ‹¿åŒé¡åˆ¥çš„æ¯ä¸€å°æ§‹ä»¶ï¼ˆæ¨™æº– Ã— å­¸ç”Ÿï¼‰å„ç®—ä¸€å€‹å€™é¸åç§»ï¼Œ
+            // é¸ã€Œå¥—ç”¨å¾Œèƒ½å°ä¸Šæœ€å¤šæ§‹ä»¶ã€çš„é‚£å€‹ã€‚ä¸å—å»ºæ¨¡é †åºå½±éŸ¿ï¼Œ
+            // å­¸ç”Ÿå°‘å¹¾æ ¹æˆ–å¤šå¹¾æ ¹æ§‹ä»¶ä¹Ÿä¸æœƒæŠŠåç§»æ‹‰èµ°ï¼ˆå¹³å‡åº§æ¨™æœƒè¢«æ‹‰åï¼‰ã€‚
+            // å„ªå…ˆç”¨çµæ§‹æŸ±æŠ•ç¥¨ï¼›æ²’æœ‰æŸ±çš„æ¨“å±¤ï¼ˆä¾‹å¦‚å±‹é ‚å±¤ï¼‰æ”¹ç”¨æ¢ã€ç‰†ã€æ¨“æ¿
             var priority = new List<string>
             {
                 "OST_StructuralColumns", "\u7d50\u69cb\u67f1", "OST_StructuralFraming", "\u7d50\u69cb\u69cb\u67b6",
@@ -1356,9 +1356,9 @@ namespace RevitGradingTool
             int bestScore = -1;
             double bestResidual = double.MaxValue;
 
-            // ²Ä¤@¨B¡]§Ö³t¿z¿ï¡^¡G¨C¤@¹ïºc¥óªº°¾²¾¶q¥á¶iÃäªø = ®e³\­Èªº®æ¤l¸Ì§ë²¼¡A
-            // ¥¿½Tªº°¾²¾·|Åı¤j³¡¤Àºc¥ó¹ï¸¨¦b¦P¤@®æ¡C¥u¬D²¼¼Æ³Ì°ªªº´X®æ·í­Ô¿ï¡A
-            // ¤£¥²¹ï¨C¤@¹ï³£°µ§¹¾ã¤ñ¹ï¡]ºc¥ó¤W¦Ê­Ó®É¡A­ì¥»ªº°µªk­nºâ¦n´X¤ÀÄÁ¡^
+            // ç¬¬ä¸€æ­¥ï¼ˆå¿«é€Ÿç¯©é¸ï¼‰ï¼šæ¯ä¸€å°æ§‹ä»¶çš„åç§»é‡ä¸Ÿé€²é‚Šé•· = å®¹è¨±å€¼çš„æ ¼å­è£¡æŠ•ç¥¨ï¼Œ
+            // æ­£ç¢ºçš„åç§»æœƒè®“å¤§éƒ¨åˆ†æ§‹ä»¶å°è½åœ¨åŒä¸€æ ¼ã€‚åªæŒ‘ç¥¨æ•¸æœ€é«˜çš„å¹¾æ ¼ç•¶å€™é¸ï¼Œ
+            // ä¸å¿…å°æ¯ä¸€å°éƒ½åšå®Œæ•´æ¯”å°ï¼ˆæ§‹ä»¶ä¸Šç™¾å€‹æ™‚ï¼ŒåŸæœ¬çš„åšæ³•è¦ç®—å¥½å¹¾åˆ†é˜ï¼‰
             var bins = new Dictionary<(long X, long Y, long Z), Bin>();
             foreach (var s in std)
             {
@@ -1372,8 +1372,8 @@ namespace RevitGradingTool
                 }
             }
 
-            // ¨C®æªº²¼¼Æ³s¦P©P³ò 26 ®æ¤@°_ºâ¡]Á×§K¥¿½T°¾²¾­è¦n¸¨¦b®æ½u¤W³Q©î²¼¡^¡A
-            // ­Ô¿ï°¾²¾¨ú³o¤@°Ï©Ò¦³ºc¥ó¹ïªº¥­§¡
+            // æ¯æ ¼çš„ç¥¨æ•¸é€£åŒå‘¨åœ 26 æ ¼ä¸€èµ·ç®—ï¼ˆé¿å…æ­£ç¢ºåç§»å‰›å¥½è½åœ¨æ ¼ç·šä¸Šè¢«æ‹†ç¥¨ï¼‰ï¼Œ
+            // å€™é¸åç§»å–é€™ä¸€å€æ‰€æœ‰æ§‹ä»¶å°çš„å¹³å‡
             var ranked = new List<((long X, long Y, long Z) Key, int Votes, XYZOffset Offset)>();
             foreach (var key in bins.Keys)
             {
@@ -1389,7 +1389,7 @@ namespace RevitGradingTool
                         }
                 ranked.Add((key, votes, new XYZOffset { X = sx0 / votes, Y = sy0 / votes, Z = sz0 / votes }));
             }
-            // ²¼¼Æ°ªªºÀu¥ı¡F¦P²¼®É¨Ì®æ¤l®y¼Ğ±Æ§Ç¡A½T«Oµ²ªG»Pºc¥ó¶¶§ÇµLÃö
+            // ç¥¨æ•¸é«˜çš„å„ªå…ˆï¼›åŒç¥¨æ™‚ä¾æ ¼å­åº§æ¨™æ’åºï¼Œç¢ºä¿çµæœèˆ‡æ§‹ä»¶é †åºç„¡é—œ
             ranked.Sort((a, b) =>
             {
                 if (a.Votes != b.Votes) return b.Votes.CompareTo(a.Votes);
@@ -1398,7 +1398,7 @@ namespace RevitGradingTool
                 return a.Key.Z.CompareTo(b.Key.Z);
             });
 
-            // ²Ä¤G¨B¡G¥u¹ï«e´X¦W­Ô¿ï°µ§¹¾ã¤ñ¹ï¡A¿ï¯à¹ï¤W³Ì¦hºc¥óªº
+            // ç¬¬äºŒæ­¥ï¼šåªå°å‰å¹¾åå€™é¸åšå®Œæ•´æ¯”å°ï¼Œé¸èƒ½å°ä¸Šæœ€å¤šæ§‹ä»¶çš„
             for (int k = 0; k < Math.Min(VOTE_CANDIDATES, ranked.Count); k++)
             {
                 {
@@ -1407,7 +1407,7 @@ namespace RevitGradingTool
                     double residual;
                     ScoreOffset(std, stu, cand, tolerance, out score, out residual);
 
-                    // ±o²¼¬Û¦P®É¨ú´İ®t¸û¤pªÌ¡A¦A¬Û¦P®É¨ú°¾²¾¶q¸û¤pªÌ¡A½T«Oµ²ªG»P¶¶§ÇµLÃö
+                    // å¾—ç¥¨ç›¸åŒæ™‚å–æ®˜å·®è¼ƒå°è€…ï¼Œå†ç›¸åŒæ™‚å–åç§»é‡è¼ƒå°è€…ï¼Œç¢ºä¿çµæœèˆ‡é †åºç„¡é—œ
                     bool better = score > bestScore
                         || (score == bestScore && residual < bestResidual - 1e-6)
                         || (score == bestScore && Math.Abs(residual - bestResidual) <= 1e-6 && Length(cand) < Length(best));
@@ -1420,9 +1420,9 @@ namespace RevitGradingTool
                 }
             }
 
-            // ·L½Õ¡G¥Î¹ï¤Wªººc¥óªº¥­§¡®t­×¥¿°¾²¾¡AÅıµ²ªG§óºë·Ç
-            // ¥ı§ä¡u³Ì¦hºc¥ó¦@¦Pªº°¾²¾¡v¡]¥|±Ë¤­¤J¨ì 1 mm¡^¡A¦A¥­§¡¸ò¥¦®t¤£¨ì 1 mm ªººc¥ó¡G
-            // ¤Ö¼Æ³Q²¾°Ê¹Lªººc¥ó¤£·|§â¾ã´Éªº°¾²¾©Ô°¾¡]®e®t«Ü¤p®É¡A°¾²¾®t¤@ÂIÂI´N·|¥ş³¡¹ï¤£¤W¡^
+            // å¾®èª¿ï¼šç”¨å°ä¸Šçš„æ§‹ä»¶çš„å¹³å‡å·®ä¿®æ­£åç§»ï¼Œè®“çµæœæ›´ç²¾æº–
+            // å…ˆæ‰¾ã€Œæœ€å¤šæ§‹ä»¶å…±åŒçš„åç§»ã€ï¼ˆå››æ¨äº”å…¥åˆ° 1 mmï¼‰ï¼Œå†å¹³å‡è·Ÿå®ƒå·®ä¸åˆ° 1 mm çš„æ§‹ä»¶ï¼š
+            // å°‘æ•¸è¢«ç§»å‹•éçš„æ§‹ä»¶ä¸æœƒæŠŠæ•´æ£Ÿçš„åç§»æ‹‰åï¼ˆå®¹å·®å¾ˆå°æ™‚ï¼Œåç§»å·®ä¸€é»é»å°±æœƒå…¨éƒ¨å°ä¸ä¸Šï¼‰
             var diffs = new List<XYZOffset>();
             foreach (var s in std)
             {
@@ -1451,7 +1451,7 @@ namespace RevitGradingTool
             return (long)Math.Floor(v / size);
         }
 
-        // ®M¥Î°¾²¾«á¡A¦³´X­Ó¼Ğ·Çºc¥ó¦b®e³\½d³ò¤º§ä±o¨ì¾Ç¥Íºc¥ó¡A¥H¤Î¨ä¶ZÂ÷Á`©M
+        // å¥—ç”¨åç§»å¾Œï¼Œæœ‰å¹¾å€‹æ¨™æº–æ§‹ä»¶åœ¨å®¹è¨±ç¯„åœå…§æ‰¾å¾—åˆ°å­¸ç”Ÿæ§‹ä»¶ï¼Œä»¥åŠå…¶è·é›¢ç¸½å’Œ
         private void ScoreOffset(List<ElementSnapshot> std, List<ElementSnapshot> stu, XYZOffset d,
             double tolerance, out int score, out double residual)
         {
@@ -1537,7 +1537,7 @@ namespace RevitGradingTool
             return corrected;
         }
 
-        // ¦ì¸m®e³\»~®t¡]mm¡^¡G¶W¹L´Nºâ¡u§ä¤£¨ì¡v¡]¦A¬İªşªñ¦³¨S¦³¦P¤@­Óºc¥ó¡A§PÂ_¬O¤£¬O©ñ¿ù¦ì¸m¡^
+        // ä½ç½®å®¹è¨±èª¤å·®ï¼ˆmmï¼‰ï¼šè¶…éå°±ç®—ã€Œæ‰¾ä¸åˆ°ã€ï¼ˆå†çœ‹é™„è¿‘æœ‰æ²’æœ‰åŒä¸€å€‹æ§‹ä»¶ï¼Œåˆ¤æ–·æ˜¯ä¸æ˜¯æ”¾éŒ¯ä½ç½®ï¼‰
         private static double GetTolerance(string key) => ToleranceFor(T, key);
 
         private static double ToleranceFor(ToleranceSettings t, string key)
@@ -1548,10 +1548,10 @@ namespace RevitGradingTool
                     return t.Framing;
                 case "OST_Floors": case "\u6a13\u677f": case "OST_Walls": case "\u7246":
                 case "OST_Roofs": case "OST_Ceilings": case "OST_Toposolid": case "OST_Topography": case "OST_Ramps":
-                case "OST_StairsRailing":   // Äæ§ı«Üªø¡B¥Î¥~®Ø¤¤¤ß©w¦ì¡A©µ¦ù¬q­«·s¥Í¦¨®É¤¤¤ß®e©ö²¾°Ê 200~300mm
+                case "OST_StairsRailing":   // æ¬„æ†å¾ˆé•·ã€ç”¨å¤–æ¡†ä¸­å¿ƒå®šä½ï¼Œå»¶ä¼¸æ®µé‡æ–°ç”Ÿæˆæ™‚ä¸­å¿ƒå®¹æ˜“ç§»å‹• 200~300mm
                     return t.Large;
                 case "OST_Stairs": case "OST_ShaftOpening":
-                    return t.Stairs;   // ¼Ó±è¥Î¥~®Ø¤¤¤ß©w¦ì¡A§ï¯Å°ª©Î±è¬q¼e«×®É¤¤¤ß·|¤p´T²¾°Ê
+                    return t.Stairs;   // æ¨“æ¢¯ç”¨å¤–æ¡†ä¸­å¿ƒå®šä½ï¼Œæ”¹ç´šé«˜æˆ–æ¢¯æ®µå¯¬åº¦æ™‚ä¸­å¿ƒæœƒå°å¹…ç§»å‹•
 
                 case "OST_PlumbingFixtures": case "OST_Furniture": case "OST_FurnitureSystems":
                 case "OST_SpecialityEquipment": case "OST_GenericModel": case "OST_Casework":
@@ -1560,7 +1560,7 @@ namespace RevitGradingTool
                 case "OST_PipeCurves": case "OST_DuctCurves": case "OST_Conduit": case "OST_CableTray":
                     return t.Equipment;
                 default:
-                    return t.Default;    // ¬W¡Bªù¡Bµ¡µ¥
+                    return t.Default;    // æŸ±ã€é–€ã€çª—ç­‰
             }
         }
 
@@ -1569,14 +1569,14 @@ namespace RevitGradingTool
             SameFamilyName(a.FamilyName, b.FamilyName) &&
             (SameTypeName(a.FamilyType, b.FamilyType, AnyOrderDims(a)) || SameBuild(a, b) || SameSize(a, b));
 
-        // ½Ã¯D¡B³]³Æ¡B©Y¹Dµ¥°O¿ı¤F¥~Æ[¤j¤p¡]ªø¡B¼e¡B°ª¡^¡G¨âÃä¤j¤p¤@¼Ë´N¬O¦P¤@­ÓÃş«¬¡A¦WºÙ¤£¥Î¤ñ¡]·sª©§Ö·Ó¤~¦³¡^
-        private static readonly string[] SizeKeys = { "\u5916\u89c0\u9577", "\u5916\u89c0\u5bec", "\u5916\u89c0\u9ad8" };   // ¥~Æ[ªø¡B¥~Æ[¼e¡B¥~Æ[°ª
+        // è¡›æµ´ã€è¨­å‚™ã€å¡é“ç­‰è¨˜éŒ„äº†å¤–è§€å¤§å°ï¼ˆé•·ã€å¯¬ã€é«˜ï¼‰ï¼šå…©é‚Šå¤§å°ä¸€æ¨£å°±æ˜¯åŒä¸€å€‹é¡å‹ï¼Œåç¨±ä¸ç”¨æ¯”ï¼ˆæ–°ç‰ˆå¿«ç…§æ‰æœ‰ï¼‰
+        private static readonly string[] SizeKeys = { "\u5916\u89c0\u9577", "\u5916\u89c0\u5bec", "\u5916\u89c0\u9ad8" };   // å¤–è§€é•·ã€å¤–è§€å¯¬ã€å¤–è§€é«˜
 
         private static bool SameSize(ElementSnapshot a, ElementSnapshot b) =>
             SizeKeys.All(k => HasNum(a, k) && HasNum(b, k) && Math.Abs(a.Nums[k] - b.Nums[k]) <= Math.Max(T.Shape, 15.0));
 
-        // Ãş«¬¦WºÙ¤£¦P¡B¦ı¤ñ¹ïªº¬O¤Ø¤oªººc¥ó¤Ø¤o¬Û¦P¡]Àğ¡B¼ÓªO«p«×¬Û¦P¡Fªùµ¡¼e¡B°ª¬Û¦P¡^¡G°t¹ï®É¤]ºâ¦P¤@ºØÃş«¬
-        //   ¨Ò¡G¼Ğ·Ç¡uRC Àğ 12cm¡v¡B¾Ç¥Í¡uGeneric - 12cm¡v
+        // é¡å‹åç¨±ä¸åŒã€ä½†æ¯”å°çš„æ˜¯å°ºå¯¸çš„æ§‹ä»¶å°ºå¯¸ç›¸åŒï¼ˆç‰†ã€æ¨“æ¿åšåº¦ç›¸åŒï¼›é–€çª—å¯¬ã€é«˜ç›¸åŒï¼‰ï¼šé…å°æ™‚ä¹Ÿç®—åŒä¸€ç¨®é¡å‹
+        //   ä¾‹ï¼šæ¨™æº–ã€ŒRC ç‰† 12cmã€ã€å­¸ç”Ÿã€ŒGeneric - 12cmã€
         private static bool SameBuild(ElementSnapshot a, ElementSnapshot b)
         {
             if (!NameFree(a, b) || HasShape(a)) return false;
@@ -1589,10 +1589,10 @@ namespace RevitGradingTool
             return true;
         }
 
-        // Ãş«¬¦WºÙ¸Ìªº¤Ø¤o¥i¥H«e«á¹ï½Õ¡]¡u1230 mmx720 mm¡v¡×¡u72 x 123 cm¡v¡^¡F¬W¡B±çªº¼e x ²`¦³¤è¦V©Ê¡A¤£¦æ
+        // é¡å‹åç¨±è£¡çš„å°ºå¯¸å¯ä»¥å‰å¾Œå°èª¿ï¼ˆã€Œ1230 mmx720 mmã€ï¼ã€Œ72 x 123 cmã€ï¼‰ï¼›æŸ±ã€æ¢çš„å¯¬ x æ·±æœ‰æ–¹å‘æ€§ï¼Œä¸è¡Œ
         private static bool AnyOrderDims(ElementSnapshot e) => !IsColumnLike(e) && KeyOf(e) != "OST_StructuralFraming";
 
-        // ­^¤åª© Revit ªº±Ú¸s¡B§÷½è¡BÃş«¬¥Î¦r ¡÷ ¤¤¤åª©ªº¹ï·Ó¡]¤ñ¹ï®É¨âÃä³£´«¦¨­^¤å¦rµü¡^
+        // è‹±æ–‡ç‰ˆ Revit çš„æ—ç¾¤ã€æè³ªã€é¡å‹ç”¨å­— â†’ ä¸­æ–‡ç‰ˆçš„å°ç…§ï¼ˆæ¯”å°æ™‚å…©é‚Šéƒ½æ›æˆè‹±æ–‡å­—è©ï¼‰
         private static readonly string[][] NameWords =
         {
             new[] { "\u6df7\u51dd\u571f", "concrete" },
@@ -1630,8 +1630,8 @@ namespace RevitGradingTool
             return t;
         }
 
-        // ±Ú¸s¦WºÙªº¡u¦rµü²Õ¦X¡v¡G¥h±¼¤½¨î±Ú¸sªº M_ «eºó¡BÂ½¦¨­^¤å¡B©î¦¨¦rµü«á±Æ§Ç
-        //   ¨Ò¡G¡u²V¾®¤g¬W-¯x§Î¡v¡×¡uConcrete-Rectangular-Column¡v¡×¡uM_Concrete-Rectangular-Column¡v
+        // æ—ç¾¤åç¨±çš„ã€Œå­—è©çµ„åˆã€ï¼šå»æ‰å…¬åˆ¶æ—ç¾¤çš„ M_ å‰ç¶´ã€ç¿»æˆè‹±æ–‡ã€æ‹†æˆå­—è©å¾Œæ’åº
+        //   ä¾‹ï¼šã€Œæ··å‡åœŸæŸ±-çŸ©å½¢ã€ï¼ã€ŒConcrete-Rectangular-Columnã€ï¼ã€ŒM_Concrete-Rectangular-Columnã€
         private static string FamilyKey(string s)
         {
             lock (familyKeyCache)
@@ -1652,7 +1652,7 @@ namespace RevitGradingTool
             return string.Join(" ", words);
         }
 
-        // ±Ú¸s¦WºÙ¡G¼gªk¡B¤¤­^¤åª©¡B­«½Æ¸ü¤J®É Revit ¦Û°Ê¥[ªº½s¸¹¡]¡u²V¾®¤g¼Ù-¯x§Î1¡v¡×¡u²V¾®¤g¼Ù-¯x§Î¡v¡^¤£ºâ¤£¦P
+        // æ—ç¾¤åç¨±ï¼šå¯«æ³•ã€ä¸­è‹±æ–‡ç‰ˆã€é‡è¤‡è¼‰å…¥æ™‚ Revit è‡ªå‹•åŠ çš„ç·¨è™Ÿï¼ˆã€Œæ··å‡åœŸæ¨‘-çŸ©å½¢1ã€ï¼ã€Œæ··å‡åœŸæ¨‘-çŸ©å½¢ã€ï¼‰ä¸ç®—ä¸åŒ
         public static bool SameFamilyName(string a, string b) =>
             NormalizeName(a) == NormalizeName(b) || FamilyKey(a) == FamilyKey(b) ||
             FamilyKey(StripFamilyCopy(a)) == FamilyKey(StripFamilyCopy(b));
@@ -1660,8 +1660,8 @@ namespace RevitGradingTool
         private static string StripFamilyCopy(string s) =>
             Regex.Replace(StripCopyNumber(s), @"(?<=[\p{L}])\d+$", "");
 
-        // ¦WºÙªº¼gªk®t²§¤£ºâ¿ù¡]­Ó¤H²ßºD¡^¡G¤j¤p¼g¡BªÅ¥Õ¡B¡ux / X / \u00d7 / *¡v¡B¼Æ¦r«á­±ªº cm¡Bmm
-        //   ¨Ò¡G¡u35 x 60cm¡v¡u35x60¡v¡u35*60cm¡v³£¬O¦P¤@­ÓÃş«¬
+        // åç¨±çš„å¯«æ³•å·®ç•°ä¸ç®—éŒ¯ï¼ˆå€‹äººç¿’æ…£ï¼‰ï¼šå¤§å°å¯«ã€ç©ºç™½ã€ã€Œx / X / \u00d7 / *ã€ã€æ•¸å­—å¾Œé¢çš„ cmã€mm
+        //   ä¾‹ï¼šã€Œ35 x 60cmã€ã€Œ35x60ã€ã€Œ35*60cmã€éƒ½æ˜¯åŒä¸€å€‹é¡å‹
         public static string NormalizeName(string s)
         {
             if (string.IsNullOrEmpty(s)) return "";
@@ -1670,15 +1670,15 @@ namespace RevitGradingTool
             return Regex.Replace(t, @"(?<=\d)(cm|mm)", "");
         }
 
-        // Revit ½Æ»sÃş«¬®É¦Û°Ê¥[ªº½s¸¹¡]¡u¯ó¦a - 6000mm 2¡v¡^
-        //   ¤¤¤å¦WºÙ«á­±ª½±µ±µ½s¸¹¤]ºâ¡]¡u¡K³sÄò¼Ó±èÄæ§ı2¡v¡^
+        // Revit è¤‡è£½é¡å‹æ™‚è‡ªå‹•åŠ çš„ç·¨è™Ÿï¼ˆã€Œè‰åœ° - 6000mm 2ã€ï¼‰
+        //   ä¸­æ–‡åç¨±å¾Œé¢ç›´æ¥æ¥ç·¨è™Ÿä¹Ÿç®—ï¼ˆã€Œâ€¦é€£çºŒæ¨“æ¢¯æ¬„æ†2ã€ï¼‰
         private static string StripCopyNumber(string s) =>
             Regex.Replace(Regex.Replace((s ?? "").Trim(), @"(?<=[^\d\sxX\u00d7*])\s+\d+$", ""), @"(?<=[\u4e00-\u9fff])\d+$", "");
 
-        // Ãş«¬¦WºÙ¬Û¦P¡]¼gªk®t²§¡B½Æ»sÃş«¬ªº½s¸¹¡B¤¤­^¤åª©¥Î¦r¡B¤Ø¤o³æ¦ì¤£ºâ¤£¦P¡^
+        // é¡å‹åç¨±ç›¸åŒï¼ˆå¯«æ³•å·®ç•°ã€è¤‡è£½é¡å‹çš„ç·¨è™Ÿã€ä¸­è‹±æ–‡ç‰ˆç”¨å­—ã€å°ºå¯¸å–®ä½ä¸ç®—ä¸åŒï¼‰
         public static bool SameTypeName(string a, string b) => SameTypeName(a, b, false);
 
-        // ¦WºÙ¤ñ¹ï­n¶]¦n´X­Ó¥¿³Wªí¥Ü¦¡¡A°t¹ï®É¦P¤@²Õ¦WºÙ·|¤ñ«Ü¦h¦¸¡G°O¦íµ²ªG
+        // åç¨±æ¯”å°è¦è·‘å¥½å¹¾å€‹æ­£è¦è¡¨ç¤ºå¼ï¼Œé…å°æ™‚åŒä¸€çµ„åç¨±æœƒæ¯”å¾ˆå¤šæ¬¡ï¼šè¨˜ä½çµæœ
         private static readonly Dictionary<string, bool> typeNameCache = new Dictionary<string, bool>();
         private static readonly Dictionary<string, string> familyKeyCache = new Dictionary<string, string>();
 
@@ -1704,12 +1704,12 @@ namespace RevitGradingTool
             return SameDims(StripCopyNumber(a), StripCopyNumber(b), anyOrder);
         }
 
-        // ½Ã¯D³]³ÆÃş«¬ªº Public¡şPrivate¡]¤½¥Î¡ş¨p¥Î¡^¥ı¤£¤À¡G¥~Æ[¬Û¦P¡A¥u®t³]³Æªºµ¹±Æ¤ô¸ê®Æ
+        // è¡›æµ´è¨­å‚™é¡å‹çš„ Publicï¼Privateï¼ˆå…¬ç”¨ï¼ç§ç”¨ï¼‰å…ˆä¸åˆ†ï¼šå¤–è§€ç›¸åŒï¼Œåªå·®è¨­å‚™çš„çµ¦æ’æ°´è³‡æ–™
         private static string UsageFree(string s) => Regex.Replace(TranslateWords(s), @"\b(public|private)\b", " ");
 
-        // Ãş«¬¦WºÙ©î¦¨¡u¤Ø¤o¡]´«¦¨ mm¡^¡v©M¡u¨ä¥L¦rµü¡v¡G
-        //   ¡u1230 mmx720 mm - Public¡v¡÷ 1230¡B720¡]Public¡şPrivate ¤£ºâ¦rµü¡^¡F¡u72 x 123 cm¡v¡÷ 720¡B1230¡F¡uGrass land 600cm¡v¡÷ 6000 ¡Ï grassland
-        // ¤Ø¤o¬Û¦P¡B¨ä¥L¦rµü¬Û¦P¡]©Î¦³¤@Ãä¥u¼g¤Ø¤o¡^´N¬O¦P¤@­ÓÃş«¬
+        // é¡å‹åç¨±æ‹†æˆã€Œå°ºå¯¸ï¼ˆæ›æˆ mmï¼‰ã€å’Œã€Œå…¶ä»–å­—è©ã€ï¼š
+        //   ã€Œ1230 mmx720 mm - Publicã€â†’ 1230ã€720ï¼ˆPublicï¼Private ä¸ç®—å­—è©ï¼‰ï¼›ã€Œ72 x 123 cmã€â†’ 720ã€1230ï¼›ã€ŒGrass land 600cmã€â†’ 6000 ï¼‹ grassland
+        // å°ºå¯¸ç›¸åŒã€å…¶ä»–å­—è©ç›¸åŒï¼ˆæˆ–æœ‰ä¸€é‚Šåªå¯«å°ºå¯¸ï¼‰å°±æ˜¯åŒä¸€å€‹é¡å‹
         private static bool SameDims(string a, string b, bool anyOrder)
         {
             var da = Dims(a, out string wa, out bool ua);
@@ -1717,7 +1717,7 @@ namespace RevitGradingTool
             if (da.Count == 0 || da.Count != db.Count) return false;
             if (wa != wb && wa.Length > 0 && wb.Length > 0) return false;
             if (DimsMatch(da, db, anyOrder)) return true;
-            // ¤@Ãä¨S¼g³æ¦ì¡]¡u40 x 70¡v¡^¡B¥t¤@Ãä¦³¼g¡]¡u_40*70cm¡v¡^¡G¨S¼g³æ¦ìªº·í¦¨¤½¤À
+            // ä¸€é‚Šæ²’å¯«å–®ä½ï¼ˆã€Œ40 x 70ã€ï¼‰ã€å¦ä¸€é‚Šæœ‰å¯«ï¼ˆã€Œ_40*70cmã€ï¼‰ï¼šæ²’å¯«å–®ä½çš„ç•¶æˆå…¬åˆ†
             if (ua && !ub) return DimsMatch(da, db.Select(v => v * 10).ToList(), anyOrder);
             if (ub && !ua) return DimsMatch(da.Select(v => v * 10).ToList(), db, anyOrder);
             return false;
@@ -1744,7 +1744,7 @@ namespace RevitGradingTool
                 values.Add(double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture));
                 units.Add(m.Groups[2].Success ? m.Groups[2].Value : null);
             }
-            // ¨S¼g³æ¦ìªº¼Æ¦r¥Î«á­±³Ìªñ¤@­Ó¦³¼gªº³æ¦ì¡]¡u72 x 123 cm¡vªº 72 ¤]¬O cm¡^
+            // æ²’å¯«å–®ä½çš„æ•¸å­—ç”¨å¾Œé¢æœ€è¿‘ä¸€å€‹æœ‰å¯«çš„å–®ä½ï¼ˆã€Œ72 x 123 cmã€çš„ 72 ä¹Ÿæ˜¯ cmï¼‰
             string next = null;
             hasUnit = false;
             for (int i = values.Count - 1; i >= 0; i--)
@@ -1754,21 +1754,21 @@ namespace RevitGradingTool
                 if (units[i] != null) hasUnit = true;
                 if (units[i] == "cm") values[i] *= 10;
             }
-            // ¤Ø¤o¤§¶¡ªº¡ux¡v¤£ºâ¦rµü
+            // å°ºå¯¸ä¹‹é–“çš„ã€Œxã€ä¸ç®—å­—è©
             string rest = Regex.Replace(Regex.Replace(t, @"(\d+(?:\.\d+)?)\s*(mm|cm)?", " "), @"(?<!\p{L})x(?!\p{L})", " ");
             words = Regex.Replace(rest, @"[^\p{L}]+", "");
             return values;
         }
 
-        private static readonly string FAMILY_KEY = "\u65cf\u7fa4";    // ±Ú¸s
-        private static readonly string THICK_KEY = "\u539a\u5ea6";     // «p«×
-        private static readonly string HEIGHT_KEY = "\u9ad8\u5ea6";    // °ª«×
-        private static readonly string WALL_HEIGHT_KEY = "\u7246\u9ad8";   // Àğ°ª
-        private static readonly string TYPE_KEY = "\u985e\u578b";      // Ãş«¬
-        private static readonly string DRAW_KEY = "\u756b\u6cd5";      // µeªk
-        private static readonly string WIDTH_KEY = "\u5bec\u5ea6";     // ¼e«×
-        private static readonly string FacingKey = "\u5167\u5916\u7ffb\u8f49";   // ¤º¥~Â½Âà
-        private static readonly string HandKey = "\u5de6\u53f3\u7ffb\u8f49";     // ¥ª¥kÂ½Âà
+        private static readonly string FAMILY_KEY = "\u65cf\u7fa4";    // æ—ç¾¤
+        private static readonly string THICK_KEY = "\u539a\u5ea6";     // åšåº¦
+        private static readonly string HEIGHT_KEY = "\u9ad8\u5ea6";    // é«˜åº¦
+        private static readonly string WALL_HEIGHT_KEY = "\u7246\u9ad8";   // ç‰†é«˜
+        private static readonly string TYPE_KEY = "\u985e\u578b";      // é¡å‹
+        private static readonly string DRAW_KEY = "\u756b\u6cd5";      // ç•«æ³•
+        private static readonly string WIDTH_KEY = "\u5bec\u5ea6";     // å¯¬åº¦
+        private static readonly string FacingKey = "\u5167\u5916\u7ffb\u8f49";   // å…§å¤–ç¿»è½‰
+        private static readonly string HandKey = "\u5de6\u53f3\u7ffb\u8f49";     // å·¦å³ç¿»è½‰
         private static readonly string YesText = "\u662f";
 
         private static bool HasFlips(ElementSnapshot e) =>
@@ -1789,42 +1789,42 @@ namespace RevitGradingTool
             return k == "OST_StructuralColumns" || k == "OST_Columns" || k == "\u7d50\u69cb\u67f1" || k == "\u67f1";
         }
 
-        // ¤è¦V¬O§_¤£¦P¡]ºâ±ÛÂà¿ù»~¡^¡Fªùµ¡¥u®t¤º¥~¡ş¥ª¥kÂ½Âà®É¦^¶Ç false¡AflipNote ¼g­ş¸Ì¬Û¤Ï¡]´£¿ô¥Î¡^
+        // æ–¹å‘æ˜¯å¦ä¸åŒï¼ˆç®—æ—‹è½‰éŒ¯èª¤ï¼‰ï¼›é–€çª—åªå·®å…§å¤–ï¼å·¦å³ç¿»è½‰æ™‚å›å‚³ falseï¼ŒflipNote å¯«å“ªè£¡ç›¸åï¼ˆæé†’ç”¨ï¼‰
         private static bool OrientationDiffers(ElementSnapshot std, ElementSnapshot stu, out string flipNote)
         {
             flipNote = null;
             double tol = T.RotationDegrees;
-            // «ÜµuªºÀğ¡]ªø«×¤£¨ì«p«×ªº 2 ­¿¡A¹³¤@¤p¶ôÀğ¼[¡^¡Gµeªº¤è¦V¬İ¤£¥X®t§O¡A¤£ºâ±ÛÂà¿ù»~¡]ªø«×¡B«p«×¤£¦P·Ó±`ºâ¡^
+            // å¾ˆçŸ­çš„ç‰†ï¼ˆé•·åº¦ä¸åˆ°åšåº¦çš„ 2 å€ï¼Œåƒä¸€å°å¡Šç‰†å¢©ï¼‰ï¼šç•«çš„æ–¹å‘çœ‹ä¸å‡ºå·®åˆ¥ï¼Œä¸ç®—æ—‹è½‰éŒ¯èª¤ï¼ˆé•·åº¦ã€åšåº¦ä¸åŒç…§å¸¸ç®—ï¼‰
             if (IsStubWall(std) || IsStubWall(stu)) return false;
             if (!HasFlips(std) || !HasFlips(stu))
             {
-                // ¬W´«¤FÃş«¬¡]¨Ò¦p¼Ğ·Ç 40 x 70¡B¾Ç¥Í 70 x 40 Âà 90 «×Â\¡^¡G¥uºâÃş«¬¿ù»~¡A¤£¥tºâ±ÛÂà
+                // æŸ±æ›äº†é¡å‹ï¼ˆä¾‹å¦‚æ¨™æº– 40 x 70ã€å­¸ç”Ÿ 70 x 40 è½‰ 90 åº¦æ“ºï¼‰ï¼šåªç®—é¡å‹éŒ¯èª¤ï¼Œä¸å¦ç®—æ—‹è½‰
                 if (IsColumnLike(std) && !SameTypeName(std.FamilyType, stu.FamilyType)) return false;
                 return RotationDiff(std, stu) > tol;
             }
-            // ªùµ¡¡G¶}ªù¤è¦V¡]­±¦V¡^©M§â¤â¤è¦V¡]¥ª¥k¡^¦b¥@¬É®y¼Ğªº¨¤«×
+            // é–€çª—ï¼šé–‹é–€æ–¹å‘ï¼ˆé¢å‘ï¼‰å’ŒæŠŠæ‰‹æ–¹å‘ï¼ˆå·¦å³ï¼‰åœ¨ä¸–ç•Œåº§æ¨™çš„è§’åº¦
             double facing = AngleDiff(std.Rotation + FlipAngle(std, FacingKey), stu.Rotation + FlipAngle(stu, FacingKey));
             double hand = AngleDiff(std.Rotation + FlipAngle(std, HandKey), stu.Rotation + FlipAngle(stu, HandKey));
             bool facingSame = facing <= tol, handSame = hand <= tol;
             bool facingOpposite = Math.Abs(facing - 180) <= tol, handOpposite = Math.Abs(hand - 180) <= tol;
-            if (facingSame && handSame) return false;   // ¥~Æ[§¹¥ş¤@¼Ë¡]¨Ò¦pÂà 180 «×¦A¤º¥~¡B¥ª¥k³£Â½Âà¡^
+            if (facingSame && handSame) return false;   // å¤–è§€å®Œå…¨ä¸€æ¨£ï¼ˆä¾‹å¦‚è½‰ 180 åº¦å†å…§å¤–ã€å·¦å³éƒ½ç¿»è½‰ï¼‰
             if ((facingSame || facingOpposite) && (handSame || handOpposite))
             {
                 var parts = new List<string>();
-                if (facingOpposite) parts.Add("\u5167\u5916\u76f8\u53cd");   // ¤º¥~¬Û¤Ï
-                if (handOpposite) parts.Add("\u5de6\u53f3\u76f8\u53cd");     // ¥ª¥k¬Û¤Ï
+                if (facingOpposite) parts.Add("\u5167\u5916\u76f8\u53cd");   // å…§å¤–ç›¸å
+                if (handOpposite) parts.Add("\u5de6\u53f3\u76f8\u53cd");     // å·¦å³ç›¸å
                 flipNote = string.Join("\u3001", parts);
                 return false;
             }
-            return true;   // Âà¤F¨ä¥L¨¤«×¡]¨Ò¦p 90 «×¡^
+            return true;   // è½‰äº†å…¶ä»–è§’åº¦ï¼ˆä¾‹å¦‚ 90 åº¦ï¼‰
         }
 
-        // ½u«¬ºc¥ó¡]Àğ¡B±ç¡BºŞ½u¡^¤è¦V¬Û¦P¡]¥­¦æ¡A®e³\ 5¢X¡^¡F«D½u«¬ºc¥ó¤£¬İ¤è¦V
+        // ç·šå‹æ§‹ä»¶ï¼ˆç‰†ã€æ¢ã€ç®¡ç·šï¼‰æ–¹å‘ç›¸åŒï¼ˆå¹³è¡Œï¼Œå®¹è¨± 5Â°ï¼‰ï¼›éç·šå‹æ§‹ä»¶ä¸çœ‹æ–¹å‘
         private static bool SameDirection(ElementSnapshot a, ElementSnapshot b) =>
             !(a.IsLinear && b.IsLinear) || RotationDiff(a, b) <= 5.0;
 
-        // pass 0¡G¦PÃş«¬¥B¦P¤è¦V¡Fpass 1¡G¦PÃş«¬¡Fpass 2¡G¤£­­Ãş«¬¡B¦P¤è¦V¡Fpass 3¡G¤£­­Ãş«¬
-        // preferHostId¡G¨Ìªşºc¥óÀu¥ı¿ï¡u¥DÅé¬O³o­Ó¾Ç¥Í¤¸¥ó¡vªº­Ô¿ï¡]0 = ¤£«ü©w¡^
+        // pass 0ï¼šåŒé¡å‹ä¸”åŒæ–¹å‘ï¼›pass 1ï¼šåŒé¡å‹ï¼›pass 2ï¼šä¸é™é¡å‹ã€åŒæ–¹å‘ï¼›pass 3ï¼šä¸é™é¡å‹
+        // preferHostIdï¼šä¾é™„æ§‹ä»¶å„ªå…ˆé¸ã€Œä¸»é«”æ˜¯é€™å€‹å­¸ç”Ÿå…ƒä»¶ã€çš„å€™é¸ï¼ˆ0 = ä¸æŒ‡å®šï¼‰
         private int FindClosest(ElementSnapshot target, List<ElementSnapshot> candidates, HashSet<int> used, int pass,
             long preferHostId = 0)
         {
@@ -1833,8 +1833,8 @@ namespace RevitGradingTool
             double bestDist = double.MaxValue;
             bool bestHostMatch = false;
             string key = KeyOf(target);
-            // ¤âµeªº¤º«Ø±Ú¸s¤£ºŞÂk¦b­ş­ÓÃş§O¡]¨Ò¦pÀğ¡^¡A¤ô¥­¤è¦V³£¥Î¤@¯ë¼Ò«¬ªº®e³\»~®t¡F
-            // °ª«×·ÓÃş§O¡]¼Ó±è¥­¥x³oÃş¤º«Ø¼ÓªO·|ÀH§ß¤â¡B¼Ó±è­«·s¥Í¦¨¤p´T¤W¤U²¾°Ê¡^
+            // æ‰‹ç•«çš„å…§å»ºæ—ç¾¤ä¸ç®¡æ­¸åœ¨å“ªå€‹é¡åˆ¥ï¼ˆä¾‹å¦‚ç‰†ï¼‰ï¼Œæ°´å¹³æ–¹å‘éƒ½ç”¨ä¸€èˆ¬æ¨¡å‹çš„å®¹è¨±èª¤å·®ï¼›
+            // é«˜åº¦ç…§é¡åˆ¥ï¼ˆæ¨“æ¢¯å¹³å°é€™é¡å…§å»ºæ¨“æ¿æœƒéš¨æ‰¶æ‰‹ã€æ¨“æ¢¯é‡æ–°ç”Ÿæˆå°å¹…ä¸Šä¸‹ç§»å‹•ï¼‰
             double zTolerance = GetTolerance(key);
             double tolerance = HasShape(target) ? T.InPlace : zTolerance;
 
@@ -1853,8 +1853,8 @@ namespace RevitGradingTool
                 double dist;
                 if (TryAxis(target, out double ux, out double uy, out double len))
                 {
-                    // ½u«¬ºc¥ó¡]±ç¡BÀğ¡^¡GªuµÛ¦Û¨­¤è¦Vªº°¾²¾¥u¬Oªø«×ÅÜ¤F¡]¨Ò¦p¬WÅÜ¤j¡B±çºİ°hÁY¨ì¬W­±¡^¡A
-                    // ¤£ºâ¦ì¸m¿ù»~¡F¥u¦³¡u°¼¦V¡v°¾²¾¶W¹L®e³\»~®t¤~ºâ
+                    // ç·šå‹æ§‹ä»¶ï¼ˆæ¢ã€ç‰†ï¼‰ï¼šæ²¿è‘—è‡ªèº«æ–¹å‘çš„åç§»åªæ˜¯é•·åº¦è®Šäº†ï¼ˆä¾‹å¦‚æŸ±è®Šå¤§ã€æ¢ç«¯é€€ç¸®åˆ°æŸ±é¢ï¼‰ï¼Œ
+                    // ä¸ç®—ä½ç½®éŒ¯èª¤ï¼›åªæœ‰ã€Œå´å‘ã€åç§»è¶…éå®¹è¨±èª¤å·®æ‰ç®—
                     double dx = c.X - target.X, dy = c.Y - target.Y;
                     double along = Math.Abs(dx * ux + dy * uy);
                     double perp = Math.Abs(dx * uy - dy * ux);
@@ -1881,9 +1881,9 @@ namespace RevitGradingTool
             return bestIdx;
         }
 
-        // ¤âµeªº¤º«Ø±Ú¸s¡]¦³°O¿ı¥~®Ø©MÅé¿n¡^¡G°t¹ï¨ìªº¨â­Óºc¥ó¥~§Î¤£¦P ¡÷ ¡u§Îª¬µe¿ù¡v1 ­Ó¿ù»~¡C
-        // ¥~§Î¤@§ï¡A¥~®Ø¤¤¤ß´N·|¸òµÛ²¾°Ê¡A¨º¥u¬O§Îª¬§ïÅÜªºµ²ªG¡A¤£¥tºâ¦ì¸m°¾²¾¡F
-        // ¥u¦³¨â­Ó¥~®Ø§¹¥ş¨S¦³­«Å|®É¡A¤~¦b»¡©ú¸Ì¸É¤W¡u¦ì¸m¤]¤£¦P¡v
+        // æ‰‹ç•«çš„å…§å»ºæ—ç¾¤ï¼ˆæœ‰è¨˜éŒ„å¤–æ¡†å’Œé«”ç©ï¼‰ï¼šé…å°åˆ°çš„å…©å€‹æ§‹ä»¶å¤–å½¢ä¸åŒ â†’ ã€Œå½¢ç‹€ç•«éŒ¯ã€1 å€‹éŒ¯èª¤ã€‚
+        // å¤–å½¢ä¸€æ”¹ï¼Œå¤–æ¡†ä¸­å¿ƒå°±æœƒè·Ÿè‘—ç§»å‹•ï¼Œé‚£åªæ˜¯å½¢ç‹€æ”¹è®Šçš„çµæœï¼Œä¸å¦ç®—ä½ç½®åç§»ï¼›
+        // åªæœ‰å…©å€‹å¤–æ¡†å®Œå…¨æ²’æœ‰é‡ç–Šæ™‚ï¼Œæ‰åœ¨èªªæ˜è£¡è£œä¸Šã€Œä½ç½®ä¹Ÿä¸åŒã€
         private CompareError ShapeChange(CompareError missing, CompareError extra,
             Dictionary<long, ElementSnapshot> stdById, Dictionary<long, ElementSnapshot> stuById)
         {
@@ -1935,10 +1935,10 @@ namespace RevitGradingTool
             stdById.TryGetValue(missing.StdElementId, out var a) && stuById.TryGetValue(extra.StuElementId, out var b) &&
             HasShape(a) && HasShape(b);
 
-        // ¦WºÙ¤£¥Î¤ñ¹ïªººc¥ó¡G¹ê»Ú¤Ø¤o¤w¸g°O¿ı¤U¨Ó¡A±Ú¸s¡BÃş«¬¦WºÙ¥u¬O¾Ç¥Í¦Û¤v¨úªº¡A
-        // ¨Ò¦pÀğÃş«¬¡uRC Àğ 12cm¡v©M¡u12CM¡v§÷½è¡B«p«×³£¤@¼Ë´Nºâ¥¿½T¡C
-        //   Àğ¡B¼ÓªO¡G«p«×¡F¤º«Ø±Ú¸s¡G¥~®Ø©MÅé¿n¡Fªù¡Bµ¡¡G¼e«×©M°ª«×¡]¥t¥~³£¤ñ§÷½è¡^
-        // ¨âÃä³£¦³³o¨Ç¤Ø¤o¸ê®Æ¤~©¿²¤¦WºÙ¡A§_«h·ÓÂÂ¤ñ¹ï¦WºÙ¡AÁ×§K¤Ø¤o¿ù¤F«o§P©w³q¹L
+        // åç¨±ä¸ç”¨æ¯”å°çš„æ§‹ä»¶ï¼šå¯¦éš›å°ºå¯¸å·²ç¶“è¨˜éŒ„ä¸‹ä¾†ï¼Œæ—ç¾¤ã€é¡å‹åç¨±åªæ˜¯å­¸ç”Ÿè‡ªå·±å–çš„ï¼Œ
+        // ä¾‹å¦‚ç‰†é¡å‹ã€ŒRC ç‰† 12cmã€å’Œã€Œ12CMã€æè³ªã€åšåº¦éƒ½ä¸€æ¨£å°±ç®—æ­£ç¢ºã€‚
+        //   ç‰†ã€æ¨“æ¿ï¼šåšåº¦ï¼›å…§å»ºæ—ç¾¤ï¼šå¤–æ¡†å’Œé«”ç©ï¼›é–€ã€çª—ï¼šå¯¬åº¦å’Œé«˜åº¦ï¼ˆå¦å¤–éƒ½æ¯”æè³ªï¼‰
+        // å…©é‚Šéƒ½æœ‰é€™äº›å°ºå¯¸è³‡æ–™æ‰å¿½ç•¥åç¨±ï¼Œå¦å‰‡ç…§èˆŠæ¯”å°åç¨±ï¼Œé¿å…å°ºå¯¸éŒ¯äº†å»åˆ¤å®šé€šé
         private static bool NameFree(ElementSnapshot std, ElementSnapshot stu)
         {
             if (HasShape(std) && HasShape(stu)) return true;
@@ -1956,14 +1956,14 @@ namespace RevitGradingTool
 
         private static string MaterialText(string m) => string.IsNullOrEmpty(m) ? "\u672a\u6307\u5b9a" : m;
 
-        // ¤º«Ø±Ú¸sÂà¤F 90 «×¡]©Î 270 «×¡^¡G¥~®Øªø¼e¤¬´«¬O±ÛÂà³y¦¨ªº¡A¤ñ¹ï¥~§Î®É­n¹ï½Õ
+        // å…§å»ºæ—ç¾¤è½‰äº† 90 åº¦ï¼ˆæˆ– 270 åº¦ï¼‰ï¼šå¤–æ¡†é•·å¯¬äº’æ›æ˜¯æ—‹è½‰é€ æˆçš„ï¼Œæ¯”å°å¤–å½¢æ™‚è¦å°èª¿
         private static bool QuarterTurn(ElementSnapshot a, ElementSnapshot b) =>
             HasShape(a) && HasShape(b) && Math.Abs(RotationDiff(a, b) - 90.0) < 5.0;
 
         private static string ShapeKey(string key, bool swapLW) =>
             !swapLW ? key : key == ShapeKeys.Length ? ShapeKeys.Width : key == ShapeKeys.Width ? ShapeKeys.Length : key;
 
-        // ¨â­Ó¤º«Ø±Ú¸s¥~®Ø©MÅé¿n³£¬Û¦P¡]»~®t¤º¡FÂà 90 «×®Éªø¼e¹ï½Õ¤ñ¡^
+        // å…©å€‹å…§å»ºæ—ç¾¤å¤–æ¡†å’Œé«”ç©éƒ½ç›¸åŒï¼ˆèª¤å·®å…§ï¼›è½‰ 90 åº¦æ™‚é•·å¯¬å°èª¿æ¯”ï¼‰
         private static bool SameShape(ElementSnapshot a, ElementSnapshot b)
         {
             bool swap = QuarterTurn(a, b);
@@ -1975,11 +1975,11 @@ namespace RevitGradingTool
             return true;
         }
 
-        // ¦P¤@ºØ§÷½è¡G¦WºÙ¬Û¦P¡A©Î¦WºÙ¤£¦P¦ıÃş§O¡BÃC¦â¡B³z©ú«×¡B±K«×³£¬Û¦P¡]¾Ç¥Í¥u¬O§â§÷½è§ï¦W¡^
-        // §÷½è¡G¦WºÙ¬Û¦P¡A©ÎÄİ©Ê¬Û¦P¡]¦WºÙ¡BÃş§O¤£¦P¤£ºâ¡G­^¤åª© Revit ªº¡uBrick, Common, Red¡şMasonry¡v
-        // ©M¤¤¤åª©ªº¡u¿j¡B¤@¯ë¡B¬õ¦â¡ş¿j¥Û¡v¬O¦P¤@ºØ§÷½è¡AÃC¦â¡B³z©ú«×¡B±K«×¬Û¦P´Nºâ¤@¼Ë¡^
-        // ¥t¥~¡G­^¤åª©¼ËªOªº¹w³]§÷½è¡]Default Wall¡BDefault Floor¡K¡^µ¥©ó¨S«ü©w¡F
-        // ¤¤­^¤åª©ªº¦P¤@ºØ§÷½è¡]¡uConcrete¡v¡×¡u²V¾®¤g - ²{³õ¼åª`²V¾®¤g¡v¡B¡uGlass¡v¡×¡u¬Á¼ş¡v¡^Ãş§O¬Û¦P¡B±K«×¬Û¦P´Nºâ¤@¼Ë¡]¹w³]ÃC¦â¤£¦P¡^
+        // åŒä¸€ç¨®æè³ªï¼šåç¨±ç›¸åŒï¼Œæˆ–åç¨±ä¸åŒä½†é¡åˆ¥ã€é¡è‰²ã€é€æ˜åº¦ã€å¯†åº¦éƒ½ç›¸åŒï¼ˆå­¸ç”Ÿåªæ˜¯æŠŠæè³ªæ”¹åï¼‰
+        // æè³ªï¼šåç¨±ç›¸åŒï¼Œæˆ–å±¬æ€§ç›¸åŒï¼ˆåç¨±ã€é¡åˆ¥ä¸åŒä¸ç®—ï¼šè‹±æ–‡ç‰ˆ Revit çš„ã€ŒBrick, Common, Redï¼Masonryã€
+        // å’Œä¸­æ–‡ç‰ˆçš„ã€Œç£šã€ä¸€èˆ¬ã€ç´…è‰²ï¼ç£šçŸ³ã€æ˜¯åŒä¸€ç¨®æè³ªï¼Œé¡è‰²ã€é€æ˜åº¦ã€å¯†åº¦ç›¸åŒå°±ç®—ä¸€æ¨£ï¼‰
+        // å¦å¤–ï¼šè‹±æ–‡ç‰ˆæ¨£æ¿çš„é è¨­æè³ªï¼ˆDefault Wallã€Default Floorâ€¦ï¼‰ç­‰æ–¼æ²’æŒ‡å®šï¼›
+        // ä¸­è‹±æ–‡ç‰ˆçš„åŒä¸€ç¨®æè³ªï¼ˆã€ŒConcreteã€ï¼ã€Œæ··å‡åœŸ - ç¾å ´æ¾†æ³¨æ··å‡åœŸã€ã€ã€ŒGlassã€ï¼ã€Œç»ç’ƒã€ï¼‰é¡åˆ¥ç›¸åŒã€å¯†åº¦ç›¸åŒå°±ç®—ä¸€æ¨£ï¼ˆé è¨­é¡è‰²ä¸åŒï¼‰
         private static bool SameMaterial(ElementSnapshot std, ElementSnapshot stu) =>
             (std.Material ?? "") == (stu.Material ?? "") ||
             (IsDefaultMaterial(std.Material) && IsDefaultMaterial(stu.Material)) ||
@@ -2012,7 +2012,7 @@ namespace RevitGradingTool
             return !na || Math.Abs(da - db) <= Math.Max(1.0, 0.01 * Math.Abs(da));
         }
 
-        // §÷½èÄİ©Ê¡uÃş§O|R,G,B|³z©ú«×|±K«×¡v¥h±¼Ãş§O¡]Ãş§O¦WºÙ·|ÀH Revit ¤¶­±»y¨¥¤£¦P¡^
+        // æè³ªå±¬æ€§ã€Œé¡åˆ¥|R,G,B|é€æ˜åº¦|å¯†åº¦ã€å»æ‰é¡åˆ¥ï¼ˆé¡åˆ¥åç¨±æœƒéš¨ Revit ä»‹é¢èªè¨€ä¸åŒï¼‰
         private static string SigWithoutClass(string sig) =>
             string.Join("; ", sig.Split(';').Select(seg =>
             {
@@ -2020,7 +2020,7 @@ namespace RevitGradingTool
                 return p.Length == 4 ? p[1] + "|" + p[2] + "|" + p[3] : seg.Trim();
             }));
 
-        // §÷½è¤£¦P®É»¡©ú¬O­ş¤@¶µÄİ©Ê¤£¦P¡]¨âÃä³£¥u¦³¤@­Ó§÷½è¡B¥B³£¦³Äİ©Ê¸ê®Æ®É¡^
+        // æè³ªä¸åŒæ™‚èªªæ˜æ˜¯å“ªä¸€é …å±¬æ€§ä¸åŒï¼ˆå…©é‚Šéƒ½åªæœ‰ä¸€å€‹æè³ªã€ä¸”éƒ½æœ‰å±¬æ€§è³‡æ–™æ™‚ï¼‰
         private static string MaterialDiffNote(ElementSnapshot std, ElementSnapshot stu)
         {
             if (string.IsNullOrEmpty(std.MaterialSig) || string.IsNullOrEmpty(stu.MaterialSig) ||
@@ -2035,7 +2035,7 @@ namespace RevitGradingTool
             return diff.Count == 0 ? "" : "\uff08" + string.Join("\u3001", diff) + "\u4e0d\u540c\uff09";
         }
 
-        // ¨â­Ó¥~®Ø¬O§_­«Å|¡]®y¼Ğ¤w°µ¾ã´É°¾²¾®Õ¥¿¡^
+        // å…©å€‹å¤–æ¡†æ˜¯å¦é‡ç–Šï¼ˆåº§æ¨™å·²åšæ•´æ£Ÿåç§»æ ¡æ­£ï¼‰
         private static bool ShapesOverlap(ElementSnapshot std, ElementSnapshot stu, CompareError missing, CompareError extra)
         {
             double N(ElementSnapshot e, string k) => e.Nums.TryGetValue(k, out var v) ? v : 0;
@@ -2044,14 +2044,14 @@ namespace RevitGradingTool
                    Math.Abs(extra.Z - missing.Z) < (N(std, ShapeKeys.Height) + N(stu, ShapeKeys.Height)) / 2;
         }
 
-        // ¤ñ¹ïÄİ©Ê¡A¦^¶Ç¨C¤@¶µ®t²§ªº»¡©ú¡Fkeys ¬O¤£¦Pªº¶µ¥Ø¦WºÙ¡]¥Î¨Ó§PÂ_¬O¤£¬O¡u§ï¤FÃş«¬¤º®e¡v¡^
+        // æ¯”å°å±¬æ€§ï¼Œå›å‚³æ¯ä¸€é …å·®ç•°çš„èªªæ˜ï¼›keys æ˜¯ä¸åŒçš„é …ç›®åç¨±ï¼ˆç”¨ä¾†åˆ¤æ–·æ˜¯ä¸æ˜¯ã€Œæ”¹äº†é¡å‹å…§å®¹ã€ï¼‰
         private List<string> CheckAttributes(ElementSnapshot std, ElementSnapshot stu, out List<string> keys)
         {
             double magnitude;
             return CheckAttributes(std, stu, out keys, out magnitude);
         }
 
-        // magnitude¡G¥u¦³¼Æ­È¡]°ª«×¡B«p«×¡B¯Å°ª¡K¡^¤£¦P®É¡A®t³Ì¦hªº¨º¤@¶µ¡]mm¡^¡F¦³Ãş«¬¡B§÷½èµ¥¨ä¥L®t²§®É¬O NaN
+        // magnitudeï¼šåªæœ‰æ•¸å€¼ï¼ˆé«˜åº¦ã€åšåº¦ã€ç´šé«˜â€¦ï¼‰ä¸åŒæ™‚ï¼Œå·®æœ€å¤šçš„é‚£ä¸€é …ï¼ˆmmï¼‰ï¼›æœ‰é¡å‹ã€æè³ªç­‰å…¶ä»–å·®ç•°æ™‚æ˜¯ NaN
         private List<string> CheckAttributes(ElementSnapshot std, ElementSnapshot stu, out List<string> keys, out double magnitude)
         {
             var errors = new List<string>();
@@ -2063,7 +2063,7 @@ namespace RevitGradingTool
             void Diff(string key, string message) { k.Add(key); errors.Add(message); }
             void NonNum(string key, string message) { measurable = false; Diff(key, message); }
 
-            // ¤Ø¤o¸ê®Æ»ô¥şªººc¥ó¤£¤ñ¦WºÙ¡A§ï¦¨§÷½è¤@©w­n¬Û¦P¡]¼Ğ·Ç¨S«ü©w§÷½è¡B¾Ç¥Í«ü©w¤F¤]ºâ¤£¦P¡^
+            // å°ºå¯¸è³‡æ–™é½Šå…¨çš„æ§‹ä»¶ä¸æ¯”åç¨±ï¼Œæ”¹æˆæè³ªä¸€å®šè¦ç›¸åŒï¼ˆæ¨™æº–æ²’æŒ‡å®šæè³ªã€å­¸ç”ŸæŒ‡å®šäº†ä¹Ÿç®—ä¸åŒï¼‰
             bool nameFree = NameFree(std, stu);
 
             if (!nameFree && !string.IsNullOrEmpty(std.FamilyName) && !string.IsNullOrEmpty(stu.FamilyName) &&
@@ -2073,15 +2073,15 @@ namespace RevitGradingTool
             if (!nameFree && !SameSize(std, stu) && !string.IsNullOrEmpty(std.FamilyType) && !SameTypeName(std.FamilyType, stu.FamilyType, AnyOrderDims(std)))
                 NonNum("\u985e\u578b", $"\u65cf\u7fa4\u985e\u578b\u61c9\u70ba\u300c{std.FamilyType}\u300d\uff0c\u5b78\u751f\u586b\u7684\u662f\u300c{stu.FamilyType}\u300d");
 
-            // §÷½è¡G¦WºÙ¤£¦P¦ıÄİ©Ê¬Û¦Pºâ¦P¤@ºØ¡]§ï¦W¡^¡F¤Ø¤o¸ê®Æ»ô¥şªººc¥ó¼Ğ·Ç¨S«ü©w¡B¾Ç¥Í«ü©w¤F¤]ºâ¤£¦P
+            // æè³ªï¼šåç¨±ä¸åŒä½†å±¬æ€§ç›¸åŒç®—åŒä¸€ç¨®ï¼ˆæ”¹åï¼‰ï¼›å°ºå¯¸è³‡æ–™é½Šå…¨çš„æ§‹ä»¶æ¨™æº–æ²’æŒ‡å®šã€å­¸ç”ŸæŒ‡å®šäº†ä¹Ÿç®—ä¸åŒ
             bool materialDiff = (nameFree || !string.IsNullOrEmpty(std.Material)) && !SameMaterial(std, stu);
             if (materialDiff)
                 NonNum("\u6750\u8cea", $"\u6750\u8cea\u61c9\u70ba\u300c{MaterialText(std.Material)}\u300d\uff0c\u5b78\u751f\u586b\u7684\u662f\u300c{MaterialText(stu.Material)}\u300d" + MaterialDiffNote(std, stu));
 
-            // °Ñ¼Æ¡]¼Ó±è¯Å°ª¡B¯Å²`¡B¶¥¼Æ¡BÀğ°ª¡B§ß¤â°ª«×¡K¡^¡G¨âÃä³£¦³ªº¤~¤ñ
+            // åƒæ•¸ï¼ˆæ¨“æ¢¯ç´šé«˜ã€ç´šæ·±ã€éšæ•¸ã€ç‰†é«˜ã€æ‰¶æ‰‹é«˜åº¦â€¦ï¼‰ï¼šå…©é‚Šéƒ½æœ‰çš„æ‰æ¯”
             if (std.Nums != null && stu.Nums != null)
             {
-                bool swapLW = QuarterTurn(std, stu);   // ¥uºâ±ÛÂà¿ù»~¡A¤£¥tºâ¥~§Î¤£¦P
+                bool swapLW = QuarterTurn(std, stu);   // åªç®—æ—‹è½‰éŒ¯èª¤ï¼Œä¸å¦ç®—å¤–å½¢ä¸åŒ
                 foreach (var kv in std.Nums)
                 {
                     if (!stu.Nums.TryGetValue(ShapeKey(kv.Key, swapLW), out double v)) continue;
@@ -2093,15 +2093,15 @@ namespace RevitGradingTool
                     }
                 }
 
-                // ¤º«Ø±Ú¸sÂà¤F 90 «×¡]Revit ¨S¦³°O¿ı¤º«Ø±Ú¸sªº±ÛÂà¨¤¡^¡G¥~®Øªø¡B¼e­è¦n¹ï½Õ¡C
-                // ¨â¥y¡u¥~®ØªøÀ³¬°¡K¡v¡u¥~®Ø¼eÀ³¬°¡K¡v¦X¦¨¤@¥y¡u¤è¦VÂà¤F 90 «×¡v¡A¤ñ¸û¦nÀ´¡]¤´ºâ 1 ­ÓÄİ©Ê¿ù»~¡^
+                // å…§å»ºæ—ç¾¤è½‰äº† 90 åº¦ï¼ˆRevit æ²’æœ‰è¨˜éŒ„å…§å»ºæ—ç¾¤çš„æ—‹è½‰è§’ï¼‰ï¼šå¤–æ¡†é•·ã€å¯¬å‰›å¥½å°èª¿ã€‚
+                // å…©å¥ã€Œå¤–æ¡†é•·æ‡‰ç‚ºâ€¦ã€ã€Œå¤–æ¡†å¯¬æ‡‰ç‚ºâ€¦ã€åˆæˆä¸€å¥ã€Œæ–¹å‘è½‰äº† 90 åº¦ã€ï¼Œæ¯”è¼ƒå¥½æ‡‚ï¼ˆä»ç®— 1 å€‹å±¬æ€§éŒ¯èª¤ï¼‰
                 int iL = errorKeyIndex(k, ShapeKeys.Length), iW = errorKeyIndex(k, ShapeKeys.Width);
                 if (!swapLW && iL >= 0 && iW >= 0 &&
                     std.Nums.TryGetValue(ShapeKeys.Length, out double sL) && std.Nums.TryGetValue(ShapeKeys.Width, out double sW) &&
                     stu.Nums.TryGetValue(ShapeKeys.Length, out double uL) && stu.Nums.TryGetValue(ShapeKeys.Width, out double uW) &&
                     Math.Abs(sL - uW) <= NumTolerance(ShapeKeys.Length, sL) && Math.Abs(sW - uL) <= NumTolerance(ShapeKeys.Width, sW))
                 {
-                    measurable = false;   // Âà¤F 90 «×¡A¤£¬O¤Ø¤o®t
+                    measurable = false;   // è½‰äº† 90 åº¦ï¼Œä¸æ˜¯å°ºå¯¸å·®
                     int first = Math.Min(iL, iW), second = Math.Max(iL, iW);
                     errors[first] = $"\u65b9\u5411\u8f49\u4e86 90 \u5ea6\uff08\u5916\u6846\u9577\u5bec\u4e92\u63db\uff1a\u61c9\u70ba {sL:F0} \u00d7 {sW:F0} mm\uff0c\u5b78\u751f\u7684\u662f {uL:F0} \u00d7 {uW:F0} mm\uff09";
                     errors.RemoveAt(second);
@@ -2112,7 +2112,7 @@ namespace RevitGradingTool
             {
                 foreach (var kv in std.Texts)
                 {
-                    if (kv.Key == FacingKey || kv.Key == HandKey) continue;   // ªùµ¡Â½Âà¬İ¶}ªù¤è¦V¡]OrientationDiffers¡^¡A¥u´£¿ô
+                    if (kv.Key == FacingKey || kv.Key == HandKey) continue;   // é–€çª—ç¿»è½‰çœ‹é–‹é–€æ–¹å‘ï¼ˆOrientationDiffersï¼‰ï¼Œåªæé†’
                     if (!stu.Texts.TryGetValue(kv.Key, out string v)) continue;
                     if (v != kv.Value)
                         NonNum(kv.Key, $"{kv.Key}\u61c9\u70ba\u300c{kv.Value}\u300d\uff0c\u5b78\u751f\u7684\u662f\u300c{v}\u300d");
@@ -2123,20 +2123,20 @@ namespace RevitGradingTool
             return errors;
         }
 
-        // ­Ó¼ÆÃş¡]¶¥¼Æ¡B±è¬q¼Æ¡B¥­¥x¼Æ¡^¨S¦³³æ¦ì¡B­n§¹¥ş¬Û¦P
+        // å€‹æ•¸é¡ï¼ˆéšæ•¸ã€æ¢¯æ®µæ•¸ã€å¹³å°æ•¸ï¼‰æ²’æœ‰å–®ä½ã€è¦å®Œå…¨ç›¸åŒ
         private static bool IsCount(string key) => key.EndsWith("\u6578");
 
-        // °Ñ¼Æ®e³\»~®t¡]mm¡^
+        // åƒæ•¸å®¹è¨±èª¤å·®ï¼ˆmmï¼‰
         private static double NumTolerance(string key, double stdValue = 0)
         {
-            // ¤º«Ø±Ú¸s¥~§Î¡GÅé¿n®t 0.5% ¥H¤W¡]¦Ü¤Ö 0.001 m3¡^¡B¥~®Ø®t 10mm ¥H¤W¤~ºâµe¿ù¡]¹w³]­È¡A¥i¦b®e®t³]©w­×§ï¡^
+            // å…§å»ºæ—ç¾¤å¤–å½¢ï¼šé«”ç©å·® 0.5% ä»¥ä¸Šï¼ˆè‡³å°‘ 0.001 m3ï¼‰ã€å¤–æ¡†å·® 10mm ä»¥ä¸Šæ‰ç®—ç•«éŒ¯ï¼ˆé è¨­å€¼ï¼Œå¯åœ¨å®¹å·®è¨­å®šä¿®æ”¹ï¼‰
             if (key == ShapeKeys.Volume) return Math.Max(0.001, Math.Abs(stdValue) * T.VolumePercent / 100.0);
             if (ShapeKeys.IsShapeKey(key)) return T.Shape;
-            if (SizeKeys.Contains(key)) return Math.Max(T.Shape, 15.0);   // ¥~Æ[¤j¤p
+            if (SizeKeys.Contains(key)) return Math.Max(T.Shape, 15.0);   // å¤–è§€å¤§å°
             if (IsCount(key)) return 0.5;
             if (key == "\u7d1a\u9ad8" || key == "\u7d1a\u6df1" || key == "\u6700\u5927\u7d1a\u9ad8" || key == "\u6700\u5c0f\u7d1a\u6df1") return T.StairStep;
             if (key.Contains("\u5bec\u5ea6") || key.Contains("\u539a\u5ea6") || key.Contains("\u504f\u79fb")) return T.WidthThickness;
-            if (key.Contains("\u9ad8")) return T.Height;   // Àğ°ª¡B§ß¤â°ª«×
+            if (key.Contains("\u9ad8")) return T.Height;   // ç‰†é«˜ã€æ‰¶æ‰‹é«˜åº¦
             return T.Other;
         }
 

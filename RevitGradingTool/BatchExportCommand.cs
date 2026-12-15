@@ -1,4 +1,4 @@
-using Autodesk.Revit.Attributes;
+ï»¿using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Newtonsoft.Json;
@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
+using TaskDialog = Autodesk.Revit.UI.TaskDialog; // .NET 8 çš„ Windows Forms ä¹Ÿæœ‰ TaskDialogï¼ŒæŒ‡å®šç”¨ Revit çš„
 
 namespace RevitGradingTool
 {
@@ -59,7 +60,7 @@ namespace RevitGradingTool
                 }
                 catch { continue; }
 
-                // ¥ß¨è¸ÑªR¦s¦¨ JSON
+                // ç«‹åˆ»è§£æå­˜æˆ JSON
                 var snapshot = ExportSnapshot.ParseDocument(studentDoc);
                 string jsonPath = Path.Combine(outputFolder,
                     Path.GetFileNameWithoutExtension(rvtPath) + "_snapshot.json");
@@ -70,7 +71,7 @@ namespace RevitGradingTool
                 count++;
             }
 
-            // ¥ş³¡¸ÑªR§¹«á²Î¤@Ãö³¬¡A¸õ¹L·í«e¬¡°Ê¤å¥ó
+            // å…¨éƒ¨è§£æå®Œå¾Œçµ±ä¸€é—œé–‰ï¼Œè·³éç•¶å‰æ´»å‹•æ–‡ä»¶
             foreach (var doc in openedDocs)
             {
                 try

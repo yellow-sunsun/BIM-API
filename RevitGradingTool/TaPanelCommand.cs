@@ -1,15 +1,16 @@
-using Autodesk.Revit.Attributes;
+ï»¿using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using System.Collections.Generic;
 using System.Windows.Forms;
+using TaskDialog = Autodesk.Revit.UI.TaskDialog; // .NET 8 çš„ Windows Forms ä¹Ÿæœ‰ TaskDialogï¼ŒæŒ‡å®šç”¨ Revit çš„
 
 namespace RevitGradingTool
 {
     [Transaction(TransactionMode.Manual)]
     public class TaPanelCommand : IExternalCommand
     {
-        // ¥Ø«e¶}µÛªº­±ªO¡GRibbon «ö¶s­«½Æ«ö®É¤£­n¦A¶}²Ä¤G­Ó
+        // ç›®å‰é–‹è‘—çš„é¢æ¿ï¼šRibbon æŒ‰éˆ•é‡è¤‡æŒ‰æ™‚ä¸è¦å†é–‹ç¬¬äºŒå€‹
         private static TaPanel _openPanel;
 
         public Result Execute(
@@ -17,7 +18,7 @@ namespace RevitGradingTool
             ref string message,
             ElementSet elements)
         {
-            // ­±ªO¤w¸g¶}µÛ¡G±a¨ì³Ì«e­±´N¦n
+            // é¢æ¿å·²ç¶“é–‹è‘—ï¼šå¸¶åˆ°æœ€å‰é¢å°±å¥½
             if (_openPanel != null && !_openPanel.IsDisposed)
             {
                 if (_openPanel.WindowState == FormWindowState.Minimized)
@@ -30,13 +31,13 @@ namespace RevitGradingTool
 
             var highlightEvent = new HighlightEvent();
             var exEvent = ExternalEvent.Create(highlightEvent);
-            highlightEvent.Self = exEvent;   // ¥ý¶}¼Ò«¬¡B¨Ã±Æ«á¦A¦Û°Ê©ñ¤j¨ì¿ù»~®É­n¥Î
+            highlightEvent.Self = exEvent;   // å…ˆé–‹æ¨¡åž‹ã€ä¸¦æŽ’å¾Œå†è‡ªå‹•æ”¾å¤§åˆ°éŒ¯èª¤æ™‚è¦ç”¨
 
             var panel = new TaPanel();
             _openPanel = panel;
             panel.FormClosed += (s, e) => { if (_openPanel == panel) _openPanel = null; };
 
-            // ¦Û°Ê¶×¤J¡G¿ï¼Ð·Ç¼Ò«¬ .rvt + ¾Ç¥Í¼Ò«¬¡]¥i½Æ¿ï¡^«á¡A¶}ÀÉÂà§Ö·Ó¨Ã¤ñ¹ï
+            // è‡ªå‹•åŒ¯å…¥ï¼šé¸æ¨™æº–æ¨¡åž‹ .rvt + å­¸ç”Ÿæ¨¡åž‹ï¼ˆå¯è¤‡é¸ï¼‰å¾Œï¼Œé–‹æª”è½‰å¿«ç…§ä¸¦æ¯”å°
             var importEvent = new AutoImportEvent { Panel = panel };
             var importExEvent = ExternalEvent.Create(importEvent);
             panel.ImportRequested += (standardPath, studentFiles) =>
@@ -47,7 +48,7 @@ namespace RevitGradingTool
                 importExEvent.Raise();
             };
 
-            // ¼Ð¦â¥\¯à
+            // æ¨™è‰²åŠŸèƒ½
             panel.HighlightRequested += (s, student) =>
             {
                 highlightEvent.Mode = HighlightMode.Highlight;
@@ -58,7 +59,7 @@ namespace RevitGradingTool
                 exEvent.Raise();
             };
 
-            // ²M°£¼Ð¦â
+            // æ¸…é™¤æ¨™è‰²
             panel.ClearRequested += (s, e) =>
             {
                 highlightEvent.Mode = HighlightMode.Highlight;
@@ -69,7 +70,7 @@ namespace RevitGradingTool
                 exEvent.Raise();
             };
 
-            // ©ñ¤j¨ì¬Y­Ó¿ù»~¡]Åã¥Ü¥Ø«e¿ù»~ / ¤U¤@­Ó¿ù»~¡^
+            // æ”¾å¤§åˆ°æŸå€‹éŒ¯èª¤ï¼ˆé¡¯ç¤ºç›®å‰éŒ¯èª¤ / ä¸‹ä¸€å€‹éŒ¯èª¤ï¼‰
             panel.FocusRequested += (student, index) =>
             {
                 highlightEvent.Mode = HighlightMode.Focus;
@@ -81,10 +82,10 @@ namespace RevitGradingTool
                 exEvent.Raise();
             };
 
-            // Excel ¶×¥X
+            // Excel åŒ¯å‡º
             panel.ExportRequested += (s, e) =>
             {
-                // ¶×¥X¥þ³¡¼Ó¼h¡B¥þ³¡Ãþ§Oªºµ²ªG¡]¤£¨ü­±ªO¿z¿ï¼vÅT¡^
+                // åŒ¯å‡ºå…¨éƒ¨æ¨“å±¤ã€å…¨éƒ¨é¡žåˆ¥çš„çµæžœï¼ˆä¸å—é¢æ¿ç¯©é¸å½±éŸ¿ï¼‰
                 var results = panel.BuildExportResults();
                 if (results.Count == 0)
                 {
@@ -114,7 +115,7 @@ namespace RevitGradingTool
                 }
             };
 
-            // ¨Ã±ÆÀËµø¡G¥u¶}±Ò¾Ç¥Í¼Ò«¬¥ª¥k¨Ã±Æ¡A¤£¼Ð¦â
+            // ä¸¦æŽ’æª¢è¦–ï¼šåªé–‹å•Ÿå­¸ç”Ÿæ¨¡åž‹å·¦å³ä¸¦æŽ’ï¼Œä¸æ¨™è‰²
             panel.SideBySideRequested += (s, student) =>
             {
                 highlightEvent.Mode = HighlightMode.SideBySide;
@@ -125,7 +126,7 @@ namespace RevitGradingTool
                 exEvent.Raise();
             };
 
-            // Ãö³¬­±ªO¡G²M°£¼Ð¦â»P¼Ð°O¡BÃö³¬¾Ç¥Í¼Ò«¬¡]¤£¸õ°T®§¡^
+            // é—œé–‰é¢æ¿ï¼šæ¸…é™¤æ¨™è‰²èˆ‡æ¨™è¨˜ã€é—œé–‰å­¸ç”Ÿæ¨¡åž‹ï¼ˆä¸è·³è¨Šæ¯ï¼‰
             panel.ClosingCleanupRequested += (s, e) =>
             {
                 highlightEvent.Mode = HighlightMode.ClearSilently;

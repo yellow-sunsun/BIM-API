@@ -1,4 +1,4 @@
-using Autodesk.Revit.DB;
+ï»¿using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Events;
 using System;
@@ -10,10 +10,10 @@ namespace RevitGradingTool
 {
     public enum HighlightMode
     {
-        Highlight,   // ¼Ğ¦â¡G¶}±Ò¾Ç¥Í¼Ò«¬¡B¨âÃä³£¼Ğ¦â¨Ã±Æ
-        Focus,        // ©ñ¤j¨ì¬Y¤@­Ó¿ù»~
-        ClearSilently, // Ãö³¬­±ªO®É¡G²M°£¼Ğ¦â¡BÃö³¬¾Ç¥Í¼Ò«¬¡A¤£¸õ¥ô¦ó°T®§
-        SideBySide     // ¥u§â¼Ğ·Ç¼Ò«¬©M¾Ç¥Í¼Ò«¬¨Ã±Æ¡B¤£¼Ğ¦â¡]¨Ã±ÆÀËµø«ö¶s¡^
+        Highlight,   // æ¨™è‰²ï¼šé–‹å•Ÿå­¸ç”Ÿæ¨¡å‹ã€å…©é‚Šéƒ½æ¨™è‰²ä¸¦æ’
+        Focus,        // æ”¾å¤§åˆ°æŸä¸€å€‹éŒ¯èª¤
+        ClearSilently, // é—œé–‰é¢æ¿æ™‚ï¼šæ¸…é™¤æ¨™è‰²ã€é—œé–‰å­¸ç”Ÿæ¨¡å‹ï¼Œä¸è·³ä»»ä½•è¨Šæ¯
+        SideBySide     // åªæŠŠæ¨™æº–æ¨¡å‹å’Œå­¸ç”Ÿæ¨¡å‹ä¸¦æ’ã€ä¸æ¨™è‰²ï¼ˆä¸¦æ’æª¢è¦–æŒ‰éˆ•ï¼‰
     }
 
     public class HighlightEvent : IExternalEventHandler
@@ -29,7 +29,7 @@ namespace RevitGradingTool
         private Document _standardDoc;
         private HighlightManager _studentManager;
         private Document _studentDoc;
-        private List<CompareError> _shownErrors;   // ¥Ø«eµe­±¤W¼Ğ¦âªº¬O­ş¤@¥÷¿ù»~²M³æ
+        private List<CompareError> _shownErrors;   // ç›®å‰ç•«é¢ä¸Šæ¨™è‰²çš„æ˜¯å“ªä¸€ä»½éŒ¯èª¤æ¸…å–®
 
         public void Execute(UIApplication app)
         {
@@ -54,8 +54,8 @@ namespace RevitGradingTool
             }
         }
 
-        // Ãö³¬§å§ï­±ªO®É°õ¦æ¡G²M±¼¼Ğ·Ç¼Ò«¬¤Wªº¼Ğ¦â»P¼Ğ°O¡BÃö³¬¾Ç¥Í¼Ò«¬¡C
-        // ¤£¸õ¥ô¦ó°T®§¡F¨Ï¥ÎªÌ¤w¸g¦Û¤vÃö±¼¤å¥ó®Éª½±µ²¤¹L¡AÁ×§K§U±Ğ¦sÀÉ®É§â¼Ğ¦â¦s¶i¼Ğ·Ç¼Ò«¬¡C
+        // é—œé–‰æ‰¹æ”¹é¢æ¿æ™‚åŸ·è¡Œï¼šæ¸…æ‰æ¨™æº–æ¨¡å‹ä¸Šçš„æ¨™è‰²èˆ‡æ¨™è¨˜ã€é—œé–‰å­¸ç”Ÿæ¨¡å‹ã€‚
+        // ä¸è·³ä»»ä½•è¨Šæ¯ï¼›ä½¿ç”¨è€…å·²ç¶“è‡ªå·±é—œæ‰æ–‡ä»¶æ™‚ç›´æ¥ç•¥éï¼Œé¿å…åŠ©æ•™å­˜æª”æ™‚æŠŠæ¨™è‰²å­˜é€²æ¨™æº–æ¨¡å‹ã€‚
         private void DoClearSilently(UIApplication app)
         {
             _focusDeferred = false;
@@ -73,7 +73,7 @@ namespace RevitGradingTool
                 if (_studentDoc != null && _studentDoc.IsValidObject &&
                     (_standardDoc == null || !_standardDoc.IsValidObject || _studentDoc.PathName != _standardDoc.PathName))
                 {
-                    // §@¥Î¤¤ªº¤å¥ó¤£¯àª½±µÃö³¬¡A¥ı¤Á¦^¼Ğ·Ç¼Ò«¬
+                    // ä½œç”¨ä¸­çš„æ–‡ä»¶ä¸èƒ½ç›´æ¥é—œé–‰ï¼Œå…ˆåˆ‡å›æ¨™æº–æ¨¡å‹
                     var active = app.ActiveUIDocument;
                     if (active != null && active.Document.Equals(_studentDoc) &&
                         _standardDoc != null && _standardDoc.IsValidObject)
@@ -88,20 +88,20 @@ namespace RevitGradingTool
             _shownErrors = null;
         }
 
-        // colorize = false¡G¥u¶}±Ò¾Ç¥Í¼Ò«¬¡B¥ª¥k¨Ã±Æ¡A¤£¼Ğ¦â¡]¡u¨Ã±ÆÀËµø¡v«ö¶s¡^
+        // colorize = falseï¼šåªé–‹å•Ÿå­¸ç”Ÿæ¨¡å‹ã€å·¦å³ä¸¦æ’ï¼Œä¸æ¨™è‰²ï¼ˆã€Œä¸¦æ’æª¢è¦–ã€æŒ‰éˆ•ï¼‰
         private void DoHighlight(UIApplication app, bool colorize = true)
         {
             ResetLog();
             LogWindows(app, "\u958b\u59cb\u6a19\u8272\u524d");
 
-            // ¨Ï¥ÎªÌ¥i¯àÂI¤F¾Ç¥Í¼Ò«¬ªºµøµ¡¡A³o®É§@¥Î¤¤¤å¥ó¬O¾Ç¥Í¼Ò«¬¡A¤£¬O¼Ğ·Ç¼Ò«¬
+            // ä½¿ç”¨è€…å¯èƒ½é»äº†å­¸ç”Ÿæ¨¡å‹çš„è¦–çª—ï¼Œé€™æ™‚ä½œç”¨ä¸­æ–‡ä»¶æ˜¯å­¸ç”Ÿæ¨¡å‹ï¼Œä¸æ˜¯æ¨™æº–æ¨¡å‹
             var active = app.ActiveUIDocument.Document;
             var standardDoc = (_standardDoc != null && _standardDoc.IsValidObject &&
                                _studentDoc != null && _studentDoc.IsValidObject && active.Equals(_studentDoc))
                 ? _standardDoc : active;
 
-            // ¦P¤@¦ì¾Ç¥Íªº¼Ò«¬¤w¸g¨Ã±Æ¶}µÛ¡G¥u¤Á´«ÃC¦â¡]¼Ğ¦â / ¤£¼Ğ¦â¡^¡A
-            // ¤£­«·s¶}ÀÉ¡B¤£ÁY©ñ¡B¤£­«·s¨Ã±Æ¡A¨â­Ó¼Ò«¬³£ºû«ù¦b¥Ø«eªº¦ì¸m»Pµø¨¤
+            // åŒä¸€ä½å­¸ç”Ÿçš„æ¨¡å‹å·²ç¶“ä¸¦æ’é–‹è‘—ï¼šåªåˆ‡æ›é¡è‰²ï¼ˆæ¨™è‰² / ä¸æ¨™è‰²ï¼‰ï¼Œ
+            // ä¸é‡æ–°é–‹æª”ã€ä¸ç¸®æ”¾ã€ä¸é‡æ–°ä¸¦æ’ï¼Œå…©å€‹æ¨¡å‹éƒ½ç¶­æŒåœ¨ç›®å‰çš„ä½ç½®èˆ‡è¦–è§’
             if (IsSameStudentOpen())
             {
                 _standardManager.ClearColorsOnly();
@@ -122,7 +122,7 @@ namespace RevitGradingTool
             if (_standardManager != null && _standardDoc != null && _standardDoc.IsValidObject)
                 _standardManager.ClearAll();
 
-            // Ãö³¬¤W¤@­Ó¾Ç¥Í¼Ò«¬
+            // é—œé–‰ä¸Šä¸€å€‹å­¸ç”Ÿæ¨¡å‹
             if (_studentDoc != null)
             {
                 try
@@ -145,7 +145,7 @@ namespace RevitGradingTool
             if (!colorize && string.IsNullOrEmpty(StudentRvtPath))
                 return;
 
-            // ¼Ğ·Ç¼Ò«¬¤Á¨ì 3D µø¹Ï
+            // æ¨™æº–æ¨¡å‹åˆ‡åˆ° 3D è¦–åœ–
             var stdUi = app.ActiveUIDocument;
             var stdView = Show3D(stdUi);
             _stdView = stdView;
@@ -154,7 +154,7 @@ namespace RevitGradingTool
             stdUi.GetOpenUIViews().FirstOrDefault(v => v.ViewId == stdView.Id)?.ZoomToFit();
             _shownErrors = colorize ? Errors : null;
 
-            // ¼Ğ·Ç¼Ò«¬ªº¼Ğ¦â©ñ¨ì¾Ç¥Í¼Ò«¬¶}±Ò¤§«á¡G¾Ç¥Í¦hµeªººc¥ó¡A­n±q¾Ç¥Í¼Ò«¬Åª¥X¥¦ªº§Îª¬¡A¤~¯à¦b¼Ğ·Ç¼Ò«¬©ñ¦P¼Ë§Îª¬ªº¼Ğ°O
+            // æ¨™æº–æ¨¡å‹çš„æ¨™è‰²æ”¾åˆ°å­¸ç”Ÿæ¨¡å‹é–‹å•Ÿä¹‹å¾Œï¼šå­¸ç”Ÿå¤šç•«çš„æ§‹ä»¶ï¼Œè¦å¾å­¸ç”Ÿæ¨¡å‹è®€å‡ºå®ƒçš„å½¢ç‹€ï¼Œæ‰èƒ½åœ¨æ¨™æº–æ¨¡å‹æ”¾åŒæ¨£å½¢ç‹€çš„æ¨™è¨˜
             if (string.IsNullOrEmpty(StudentRvtPath))
             {
                 if (colorize) _standardManager.Highlight(Errors, Standard);
@@ -173,31 +173,31 @@ namespace RevitGradingTool
                     return;
                 }
 
-                // ¾Ç¥Í¼Ò«¬¤]¤Á¨ì 3D µø¹Ï
+                // å­¸ç”Ÿæ¨¡å‹ä¹Ÿåˆ‡åˆ° 3D è¦–åœ–
                 var stuView = Show3D(uiDoc);
                 _stuView = stuView;
                 uiDoc.GetOpenUIViews().FirstOrDefault(v => v.ViewId == stuView.Id)?.ZoomToFit();
                 _studentManager = new HighlightManager(_studentDoc, stuView);
-                // ¨âÃä¤¬¬Ûª¾¹D¹ï¤è¡G¯Ê¤Ö / ¦h¾lªººc¥ó±q¥t¤@­Ó¼Ò«¬Åª¨ú¹ê»Ú§Îª¬¨Ó°µ¼Ğ°O
+                // å…©é‚Šäº’ç›¸çŸ¥é“å°æ–¹ï¼šç¼ºå°‘ / å¤šé¤˜çš„æ§‹ä»¶å¾å¦ä¸€å€‹æ¨¡å‹è®€å–å¯¦éš›å½¢ç‹€ä¾†åšæ¨™è¨˜
                 _studentManager.OtherDoc = standardDoc;
                 _standardManager.OtherDoc = _studentDoc;
                 if (colorize) _studentManager.HighlightStudent(Errors);
 
-                // ¤Á´«¦^¼Ğ·Ç¼Ò«¬Åı¥¦¦b¥ªÃä¡CRevit ¤Á¦^®É¦³®É·|¦A¶}¤@­Ó¼Ğ·Ç¼Ò«¬ªºµøµ¡¡A
-                // ¥u¯d¤U¼Ğ·Ç¼Ò«¬ªº 3D µøµ¡¡A¨Ã±Æ«á¤~·|­è¦n¬O¡u¼Ğ·Ç 3D¡Ï¾Ç¥Í 3D¡v¨â­Ó
+                // åˆ‡æ›å›æ¨™æº–æ¨¡å‹è®“å®ƒåœ¨å·¦é‚Šã€‚Revit åˆ‡å›æ™‚æœ‰æ™‚æœƒå†é–‹ä¸€å€‹æ¨™æº–æ¨¡å‹çš„è¦–çª—ï¼Œ
+                // åªç•™ä¸‹æ¨™æº–æ¨¡å‹çš„ 3D è¦–çª—ï¼Œä¸¦æ’å¾Œæ‰æœƒå‰›å¥½æ˜¯ã€Œæ¨™æº– 3Dï¼‹å­¸ç”Ÿ 3Dã€å…©å€‹
                 var stdUiBack = app.OpenAndActivateDocument(standardDoc.PathName);
                 if (colorize) _standardManager.Highlight(Errors, Standard);
                 LogWindows(app, "\u5207\u56de\u6a19\u6e96\u6a21\u578b\u5f8c\uff08API \u57f7\u884c\u4e2d\uff09");
                 KeepSingleWindow(stdUiBack, stdView);
                 KeepSingleWindow(new UIDocument(_studentDoc), stuView);
 
-                // ¨Ã±Æµøµ¡
+                // ä¸¦æ’è¦–çª—
                 var tileCmd = RevitCommandId.LookupPostableCommandId(PostableCommand.TileViews);
                 if (tileCmd != null)
                     app.PostCommand(tileCmd);
 
-                // Revit ·|¦b³o¤@¨Bµ²§ô«á¤~«Ø¥ß¡]¤Á¦^¼Ğ·Ç¼Ò«¬®É¦h¥X¨Óªº¡^µøµ¡¡A
-                // ©Ò¥Hµ¥ Revit ¶¢¸m¡]©Ò¦³«ü¥O¡Bµe­±§ó·s³£§¹¦¨¡^®É¦A¦¬§À¡GÃö±¼¦hªºµøµ¡¡B­«·s¨Ã±Æ
+                // Revit æœƒåœ¨é€™ä¸€æ­¥çµæŸå¾Œæ‰å»ºç«‹ï¼ˆåˆ‡å›æ¨™æº–æ¨¡å‹æ™‚å¤šå‡ºä¾†çš„ï¼‰è¦–çª—ï¼Œ
+                // æ‰€ä»¥ç­‰ Revit é–’ç½®ï¼ˆæ‰€æœ‰æŒ‡ä»¤ã€ç•«é¢æ›´æ–°éƒ½å®Œæˆï¼‰æ™‚å†æ”¶å°¾ï¼šé—œæ‰å¤šçš„è¦–çª—ã€é‡æ–°ä¸¦æ’
                 StartCleanup(app);
             }
             catch (System.Exception ex)
@@ -206,7 +206,7 @@ namespace RevitGradingTool
             }
         }
 
-        // ¼Ğ·Ç¼Ò«¬»P¡u³o¤@¦ì¡v¾Ç¥Íªº¼Ò«¬¬O§_³£ÁÙ¶}µÛ¡]µøµ¡¤]ÁÙ¦b¡^
+        // æ¨™æº–æ¨¡å‹èˆ‡ã€Œé€™ä¸€ä½ã€å­¸ç”Ÿçš„æ¨¡å‹æ˜¯å¦éƒ½é‚„é–‹è‘—ï¼ˆè¦–çª—ä¹Ÿé‚„åœ¨ï¼‰
         private bool IsSameStudentOpen()
         {
             if (string.IsNullOrEmpty(StudentRvtPath)) return false;
@@ -235,7 +235,7 @@ namespace RevitGradingTool
             if (Errors == null || FocusIndex < 0 || FocusIndex >= Errors.Count)
                 return;
 
-            // ÁÙ¨S¼Ğ¦â¡B©Î´«¤F¾Ç¥Í / ¼Ó¼h¡G¥ı¼Ğ¦â¨Ã¶}±Ò¾Ç¥Í¼Ò«¬
+            // é‚„æ²’æ¨™è‰²ã€æˆ–æ›äº†å­¸ç”Ÿ / æ¨“å±¤ï¼šå…ˆæ¨™è‰²ä¸¦é–‹å•Ÿå­¸ç”Ÿæ¨¡å‹
             bool ready = _shownErrors == Errors && _standardManager != null &&
                          _standardDoc != null && _standardDoc.IsValidObject &&
                          (string.IsNullOrEmpty(StudentRvtPath) ||
@@ -243,8 +243,8 @@ namespace RevitGradingTool
             if (!ready && !_focusDeferred)
             {
                 DoHighlight(app);
-                // ­è¶}±Ò¾Ç¥Í¼Ò«¬®É¡A¡u¨Ã±Æµøµ¡¡v­nµ¥³o¦¸°õ¦æµ²§ô¤~·|¥Í®Ä¡A³o®É©ñ¤j¾Ç¥Íµø¹Ï·|¬OªÅ¥Õªº¡C
-                // ¥ıµ²§ô³o¦¸¡Aµ¥¶¢¸m¦¬§À¡]Ãö¦hªºµøµ¡¡B¨Ã±Æ¡^§¹¦¨«á¡A¦A¦Û°Ê°õ¦æ¤@¦¸©ñ¤j
+                // å‰›é–‹å•Ÿå­¸ç”Ÿæ¨¡å‹æ™‚ï¼Œã€Œä¸¦æ’è¦–çª—ã€è¦ç­‰é€™æ¬¡åŸ·è¡ŒçµæŸæ‰æœƒç”Ÿæ•ˆï¼Œé€™æ™‚æ”¾å¤§å­¸ç”Ÿè¦–åœ–æœƒæ˜¯ç©ºç™½çš„ã€‚
+                // å…ˆçµæŸé€™æ¬¡ï¼Œç­‰é–’ç½®æ”¶å°¾ï¼ˆé—œå¤šçš„è¦–çª—ã€ä¸¦æ’ï¼‰å®Œæˆå¾Œï¼Œå†è‡ªå‹•åŸ·è¡Œä¸€æ¬¡æ”¾å¤§
                 if (Self != null && _cleanupActive)
                 {
                     _focusDeferred = true;
@@ -258,25 +258,25 @@ namespace RevitGradingTool
             var err = Errors[FocusIndex];
             bool stdActive = app.ActiveUIDocument.Document.Equals(_standardDoc);
 
-            // «Ø¿v¤¤¤ß¡]mm¡^¡G¨M©wÃèÀY±q­ş¤@°¼¬İ¶i¥h¡C¾Ç¥Í¼Ò«¬¥i¯à¾ã´É°¾²¾¡A
-            // ¥Î³o­Ó¿ù»~ªº¡u¼Ğ·Ç®y¼Ğ - ¾Ç¥Í­ì©l®y¼Ğ¡v´«ºâ¾Ç¥Í¼Ò«¬ªº«Ø¿v¤¤¤ß
+            // å»ºç¯‰ä¸­å¿ƒï¼ˆmmï¼‰ï¼šæ±ºå®šé¡é ­å¾å“ªä¸€å´çœ‹é€²å»ã€‚å­¸ç”Ÿæ¨¡å‹å¯èƒ½æ•´æ£Ÿåç§»ï¼Œ
+            // ç”¨é€™å€‹éŒ¯èª¤çš„ã€Œæ¨™æº–åº§æ¨™ - å­¸ç”ŸåŸå§‹åº§æ¨™ã€æ›ç®—å­¸ç”Ÿæ¨¡å‹çš„å»ºç¯‰ä¸­å¿ƒ
             XYZ stdCenter = BuildingCenter();
             XYZ shift = new XYZ(err.X - err.RawStudentX, err.Y - err.RawStudentY, err.Z - err.RawStudentZ);
 
-            // ¼Ğ·Ç¼Ò«¬¡G¿ù»~¦b¼Ğ·Ç®y¼Ğªº¦ì¸m¡F¾Ç¥Í¼Ò«¬¡G¾Ç¥Í­ì©l®y¼Ğªº¦ì¸m
+            // æ¨™æº–æ¨¡å‹ï¼šéŒ¯èª¤åœ¨æ¨™æº–åº§æ¨™çš„ä½ç½®ï¼›å­¸ç”Ÿæ¨¡å‹ï¼šå­¸ç”ŸåŸå§‹åº§æ¨™çš„ä½ç½®
             _standardManager.FocusOn(err, new XYZ(err.X, err.Y, err.Z), stdCenter, stdActive);
             if (_studentManager != null && _studentDoc != null && _studentDoc.IsValidObject)
                 _studentManager.FocusOn(err, new XYZ(err.RawStudentX, err.RawStudentY, err.RawStudentZ),
                     stdCenter - shift, !stdActive);
         }
 
-        // ¦Û¤vªº ExternalEvent¡]¥Ñ TaPanelCommand ³]©w¡^¡A¥Î¨Ó¦b¨Ã±Æµøµ¡«á¦A°õ¦æ¤@¦¸©ñ¤j
+        // è‡ªå·±çš„ ExternalEventï¼ˆç”± TaPanelCommand è¨­å®šï¼‰ï¼Œç”¨ä¾†åœ¨ä¸¦æ’è¦–çª—å¾Œå†åŸ·è¡Œä¸€æ¬¡æ”¾å¤§
         public ExternalEvent Self { get; set; }
         private bool _focusDeferred;
         private View _stdView;
         private View _stuView;
 
-        // ---- ¶¢¸m¦¬§À¡GRevit ³B²z§¹©Ò¦³«ü¥O¡Bµe­±¤]§ó·s«á¡]Idling ¨Æ¥ó¡^¡AÃö±¼¦hªºµøµ¡¡B­«·s¨Ã±Æ ----
+        // ---- é–’ç½®æ”¶å°¾ï¼šRevit è™•ç†å®Œæ‰€æœ‰æŒ‡ä»¤ã€ç•«é¢ä¹Ÿæ›´æ–°å¾Œï¼ˆIdling äº‹ä»¶ï¼‰ï¼Œé—œæ‰å¤šçš„è¦–çª—ã€é‡æ–°ä¸¦æ’ ----
         private bool _cleanupActive;
         private int _idleTicks;
         private int _cleanRounds;
@@ -304,7 +304,7 @@ namespace RevitGradingTool
             }
             Log("\u9592\u7f6e\u6536\u5c3e\u7d50\u675f\uff1a" + reason);
             LogWindows(app, "\u6700\u5f8c\u7684\u8996\u7a97");
-            // ¡uÅã¥Ü¥Ø«e¿ù»~¡v­nµ¥µøµ¡¾ã²z¦n¤~©ñ¤j
+            // ã€Œé¡¯ç¤ºç›®å‰éŒ¯èª¤ã€è¦ç­‰è¦–çª—æ•´ç†å¥½æ‰æ”¾å¤§
             if (_focusDeferred && Self != null) Self.Raise();
         }
 
@@ -315,7 +315,7 @@ namespace RevitGradingTool
             try
             {
                 _idleTicks++;
-                if (_idleTicks < 2) return;   // ¦hµ¥¤@¦¸¶¢¸m¡AÅı¡u¨Ã±Æµøµ¡¡v¥ı°õ¦æ§¹
+                if (_idleTicks < 2) return;   // å¤šç­‰ä¸€æ¬¡é–’ç½®ï¼Œè®“ã€Œä¸¦æ’è¦–çª—ã€å…ˆåŸ·è¡Œå®Œ
 
                 int extra = ExtraWindowCount();
                 LogWindows(app, $"\u9592\u7f6e\u7b2c {_idleTicks} \u6b21\uff08\u591a\u51fa {extra} \u500b\u8996\u7a97\uff09");
@@ -325,11 +325,11 @@ namespace RevitGradingTool
                     _cleanRounds++;
                     CloseExtraWindows();
                     _tiledAfterClean = false;
-                    return;   // ¤U¤@¦¸¶¢¸m¦AÀË¬d¤@¦¸
+                    return;   // ä¸‹ä¸€æ¬¡é–’ç½®å†æª¢æŸ¥ä¸€æ¬¡
                 }
                 if (!_tiledAfterClean && _cleanRounds > 0)
                 {
-                    // Ãö¹Lµøµ¡¡G­«·s¨Ã±Æ¤@¦¸¡A¤U¤@¦¸¶¢¸m¦A½T»{
+                    // é—œéè¦–çª—ï¼šé‡æ–°ä¸¦æ’ä¸€æ¬¡ï¼Œä¸‹ä¸€æ¬¡é–’ç½®å†ç¢ºèª
                     var tileCmd = RevitCommandId.LookupPostableCommandId(PostableCommand.TileViews);
                     if (tileCmd != null) app.PostCommand(tileCmd);
                     _tiledAfterClean = true;
@@ -345,7 +345,7 @@ namespace RevitGradingTool
             }
         }
 
-        // ¼Ğ·Ç¼Ò«¬¡B¾Ç¥Í¼Ò«¬¦X­p¦h¥X´X­Óµøµ¡¡]¦UÀ³¥u¦³ 1 ­Ó¡^
+        // æ¨™æº–æ¨¡å‹ã€å­¸ç”Ÿæ¨¡å‹åˆè¨ˆå¤šå‡ºå¹¾å€‹è¦–çª—ï¼ˆå„æ‡‰åªæœ‰ 1 å€‹ï¼‰
         private int ExtraWindowCount()
         {
             int n = 0;
@@ -364,7 +364,7 @@ namespace RevitGradingTool
                 KeepSingleWindow(new UIDocument(_studentDoc), _stuView);
         }
 
-        // ¤@­Ó¤å¥ó¥u¯d¤@­Óµøµ¡¡G«O¯d«ü©wµø¹Ïªº²Ä¤@­Óµøµ¡¡A¨ä¥L¡]­«½Æªº¡B§Oªºµø¹Ï¡^³£Ãö±¼
+        // ä¸€å€‹æ–‡ä»¶åªç•™ä¸€å€‹è¦–çª—ï¼šä¿ç•™æŒ‡å®šè¦–åœ–çš„ç¬¬ä¸€å€‹è¦–çª—ï¼Œå…¶ä»–ï¼ˆé‡è¤‡çš„ã€åˆ¥çš„è¦–åœ–ï¼‰éƒ½é—œæ‰
         private static void KeepSingleWindow(UIDocument uiDoc, View keep)
         {
             if (uiDoc == null || keep == null) return;
@@ -385,7 +385,7 @@ namespace RevitGradingTool
             }
         }
 
-        // ---- µøµ¡¬ö¿ı¡]%TEMP%\BIMGrading_µøµ¡¬ö¿ı.txt¡^¡G¼Ğ¦â®É¨C¤@¨B¶}¤F­ş¨Çµøµ¡¡A¤è«K§ä¥X¦hªºµøµ¡±q­ş¨Ó ----
+        // ---- è¦–çª—ç´€éŒ„ï¼ˆ%TEMP%\BIMGrading_è¦–çª—ç´€éŒ„.txtï¼‰ï¼šæ¨™è‰²æ™‚æ¯ä¸€æ­¥é–‹äº†å“ªäº›è¦–çª—ï¼Œæ–¹ä¾¿æ‰¾å‡ºå¤šçš„è¦–çª—å¾å“ªä¾† ----
         private static readonly string LogPath = Path.Combine(Path.GetTempPath(), "BIMGrading_\u8996\u7a97\u7d00\u9304.txt");
 
         private static void ResetLog()
@@ -409,7 +409,7 @@ namespace RevitGradingTool
                     var views = new UIDocument(doc).GetOpenUIViews();
                     string names = string.Join("\u3001", views.Select(v => doc.GetElement(v.ViewId)?.Name ?? v.ViewId.ToString()));
                     bool isActive = app.ActiveUIDocument != null && app.ActiveUIDocument.Document.Equals(doc);
-                    Log($"  {doc.Title}{(isActive ? "¡]§@¥Î¤¤¡^" : "")}\uff1a{views.Count} \u500b\u8996\u7a97 [{names}]");
+                    Log($"  {doc.Title}{(isActive ? "ï¼ˆä½œç”¨ä¸­ï¼‰" : "")}\uff1a{views.Count} \u500b\u8996\u7a97 [{names}]");
                 }
             }
             catch (Exception ex)
@@ -423,7 +423,7 @@ namespace RevitGradingTool
 
         private XYZ _center = XYZ.Zero;
 
-        // ¼Ğ·Ç¼Ò«¬©Ò¦³ºc¥óªº¥­§¡¦ì¸m¡]mm¡^
+        // æ¨™æº–æ¨¡å‹æ‰€æœ‰æ§‹ä»¶çš„å¹³å‡ä½ç½®ï¼ˆmmï¼‰
         private XYZ BuildingCenter()
         {
             if (Standard == null || Standard.Elements.Count == 0) return XYZ.Zero;
@@ -436,7 +436,7 @@ namespace RevitGradingTool
             return _center;
         }
 
-        // §â¤å¥ó¤Á¨ì 3D µø¹Ï¡]§ä¹w³] {3D}¡A¨S¦³´N«Ø¥ß¡^¡A¦^¶Ç¸Óµø¹Ï
+        // æŠŠæ–‡ä»¶åˆ‡åˆ° 3D è¦–åœ–ï¼ˆæ‰¾é è¨­ {3D}ï¼Œæ²’æœ‰å°±å»ºç«‹ï¼‰ï¼Œå›å‚³è©²è¦–åœ–
         private static View Show3D(UIDocument uiDoc)
         {
             var v3 = HighlightManager.Get3DView(uiDoc.Document);
@@ -444,8 +444,8 @@ namespace RevitGradingTool
             if (uiDoc.ActiveView == null || uiDoc.ActiveView.Id != v3.Id)
                 uiDoc.ActiveView = v3;
 
-            // Ãö±¼³o­Ó¼Ò«¬¨ä¥L¶}µÛªºµø¹Ï¡]¨Ò¦p­ì¥»¶}µÛªº FL1 ¥­­±¹Ï¡^¡A
-            // ¨Ã±Æ®É´N¥u·|¦³¡u¼Ğ·Ç¼Ò«¬ 3D¡v©M¡u¾Ç¥Í¼Ò«¬ 3D¡v¨â­Óµøµ¡
+            // é—œæ‰é€™å€‹æ¨¡å‹å…¶ä»–é–‹è‘—çš„è¦–åœ–ï¼ˆä¾‹å¦‚åŸæœ¬é–‹è‘—çš„ FL1 å¹³é¢åœ–ï¼‰ï¼Œ
+            // ä¸¦æ’æ™‚å°±åªæœƒæœ‰ã€Œæ¨™æº–æ¨¡å‹ 3Dã€å’Œã€Œå­¸ç”Ÿæ¨¡å‹ 3Dã€å…©å€‹è¦–çª—
             foreach (var uv in uiDoc.GetOpenUIViews())
             {
                 if (uv.ViewId == v3.Id) continue;

@@ -73,9 +73,17 @@ namespace RevitGradingTool
             }
         }
 
+#if REVIT2026
+        private const string RevitTag = "|Revit2026";
+#else
+        private const string RevitTag = "";
+#endif
+
         private static string CacheFileOf(string rvtPath)
         {
-            string key = Path.GetFullPath(rvtPath).ToLowerInvariant();
+            // Revit 2026 開 2024 的檔案會先升級，讀出來的快照可能和 2024 不同：兩個版本各存各的快取
+            // （2024 的 key 不變，已經存好的快取繼續有效）
+            string key = Path.GetFullPath(rvtPath).ToLowerInvariant() + RevitTag;
             using (var sha = SHA1.Create())
             {
                 byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(key));

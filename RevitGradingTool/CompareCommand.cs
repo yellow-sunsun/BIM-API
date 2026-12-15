@@ -1,10 +1,11 @@
-using Autodesk.Revit.Attributes;
+ï»¿using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Newtonsoft.Json;
 using System.IO;
 using System.Text;
 using System.Windows.Forms;
+using TaskDialog = Autodesk.Revit.UI.TaskDialog; // .NET 8 çš„ Windows Forms ä¹Ÿæœ‰ TaskDialogï¼ŒæŒ‡å®šç”¨ Revit çš„
 
 namespace RevitGradingTool
 {
@@ -16,52 +17,52 @@ namespace RevitGradingTool
             ref string message,
             ElementSet elements)
         {
-            // ¿ï¼Ğ·Ç¼Ò«¬ JSON
+            // é¸æ¨™æº–æ¨¡å‹ JSON
             var dlg1 = new OpenFileDialog
             {
-                Title = "¿ï¾Ü¼Ğ·Ç¼Ò«¬ JSON",
+                Title = "é¸æ“‡æ¨™æº–æ¨¡å‹ JSON",
                 Filter = "JSON files|*.json"
             };
             if (dlg1.ShowDialog() != DialogResult.OK) return Result.Cancelled;
 
-            // ¿ï¾Ç¥Í¼Ò«¬ JSON
+            // é¸å­¸ç”Ÿæ¨¡å‹ JSON
             var dlg2 = new OpenFileDialog
             {
-                Title = "¿ï¾Ü¾Ç¥Í¼Ò«¬ JSON",
+                Title = "é¸æ“‡å­¸ç”Ÿæ¨¡å‹ JSON",
                 Filter = "JSON files|*.json"
             };
             if (dlg2.ShowDialog() != DialogResult.OK) return Result.Cancelled;
 
-            // Åª¨ú¨â¥÷§Ö·Ó
+            // è®€å–å…©ä»½å¿«ç…§
             var standard = JsonConvert.DeserializeObject<ModelSnapshot>(
                 File.ReadAllText(dlg1.FileName));
             var student = JsonConvert.DeserializeObject<ModelSnapshot>(
                 File.ReadAllText(dlg2.FileName));
 
-            // °õ¦æ¤ñ¹ï
+            // åŸ·è¡Œæ¯”å°
             var engine = new ComparisonEngine();
             var errors = engine.Compare(standard, student);
 
-            // Åã¥Üµ²ªG
+            // é¡¯ç¤ºçµæœ
             if (errors.Count == 0)
             {
-                TaskDialog.Show("¤ñ¹ïµ²ªG", "§¹¥ş¥¿½T¡I³o¦ì¾Ç¥Í¬O¼Ğ·Ç¼Ò«¬ªº¿Ë¥Í«Ä¤l¡I");
+                TaskDialog.Show("æ¯”å°çµæœ", "å®Œå…¨æ­£ç¢ºï¼é€™ä½å­¸ç”Ÿæ˜¯æ¨™æº–æ¨¡å‹çš„è¦ªç”Ÿå­©å­ï¼");
                 return Result.Succeeded;
             }
 
             var sb = new StringBuilder();
-            sb.AppendLine($"¦@µo²{ {errors.Count} ­Ó¿ù»~¡G\n");
+            sb.AppendLine($"å…±ç™¼ç¾ {errors.Count} å€‹éŒ¯èª¤ï¼š\n");
 
             foreach (var err in errors)
             {
-                string icon = err.Type == ErrorType.Missing ? "¯Ê¤Ö    " :
-                              err.Type == ErrorType.Extra ? "¦h¾l    " : "Äİ©Ê¿ù»~";
+                string icon = err.Type == ErrorType.Missing ? "ç¼ºå°‘    " :
+                              err.Type == ErrorType.Extra ? "å¤šé¤˜    " : "å±¬æ€§éŒ¯èª¤";
                 sb.AppendLine($"[{icon}] {err.Category}");
                 sb.AppendLine($"  {err.Detail}");
-                sb.AppendLine($"  ¦ì¸m¡GX={err.X:F0}, Y={err.Y:F0}, Z={err.Z:F0}\n");
+                sb.AppendLine($"  ä½ç½®ï¼šX={err.X:F0}, Y={err.Y:F0}, Z={err.Z:F0}\n");
             }
 
-            TaskDialog.Show("¤ñ¹ïµ²ªG", sb.ToString());
+            TaskDialog.Show("æ¯”å°çµæœ", sb.ToString());
             return Result.Succeeded;
         }
     }

@@ -1,4 +1,4 @@
-using System;
+ï»¿using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Windows.Forms;
@@ -9,14 +9,14 @@ namespace RevitGradingTool
     {
         public string Name { get; set; }
         public string RvtPath { get; set; }
-        public ModelSnapshot Snapshot { get; set; }  // ±q .rvt ª½±µ¸ÑªRªº§Ö·Ó¡]¤£¥²¦A¦s¦¨ JSON¡^
+        public ModelSnapshot Snapshot { get; set; }  // å¾ .rvt ç›´æ¥è§£æçš„å¿«ç…§ï¼ˆä¸å¿…å†å­˜æˆ JSONï¼‰
         public List<CompareError> Errors { get; set; } = new List<CompareError>();
-        // ´£¿ô¡]¤£¦©¤À¡^¡A¨Ò¦p¼Ó¼h¦WºÙ¥´¿ù¡F¶×¥X Excel ®É¶ñ¤J
+        // æé†’ï¼ˆä¸æ‰£åˆ†ï¼‰ï¼Œä¾‹å¦‚æ¨“å±¤åç¨±æ‰“éŒ¯ï¼›åŒ¯å‡º Excel æ™‚å¡«å…¥
         public List<string> Notices { get; set; } = new List<string>();
-        // ¼Ğ·Ç¼Ò«¬¤¤­n¤ñ¹ïªººc¥ó¼Æ¡]§¹¦¨«×¥Î¡^¡F¶×¥X Excel ®É¶ñ¤J
+        // æ¨™æº–æ¨¡å‹ä¸­è¦æ¯”å°çš„æ§‹ä»¶æ•¸ï¼ˆå®Œæˆåº¦ç”¨ï¼‰ï¼›åŒ¯å‡º Excel æ™‚å¡«å…¥
         public int StandardCount { get; set; }
 
-        // ¦U¼Ó¼hªº¤ñ¹ïµ²ªG§Ö¨ú¡G¤Á´«¼Ó¼h®É¤£¥Î­«·s¤ñ¹ï¡]¥ş³¡¼Ó¼hªº¼Ò«¬«Ü¤j®É­nºâ«Ü¤[¡^
+        // å„æ¨“å±¤çš„æ¯”å°çµæœå¿«å–ï¼šåˆ‡æ›æ¨“å±¤æ™‚ä¸ç”¨é‡æ–°æ¯”å°ï¼ˆå…¨éƒ¨æ¨“å±¤çš„æ¨¡å‹å¾ˆå¤§æ™‚è¦ç®—å¾ˆä¹…ï¼‰
         public Dictionary<string, List<CompareError>> ErrorsByFloor { get; } = new Dictionary<string, List<CompareError>>();
     }
 
@@ -37,15 +37,15 @@ namespace RevitGradingTool
         private Button prevBtn;
         private Button nextBtn;
         private bool navStarted;   // \u9078\u4e86\u5b78\u751f\u4e4b\u5f8c\u6309\u904e\u300c\u4e0a\u4e00\u500b\uff0f\u4e0b\u4e00\u500b\u300d\u6c92\u6709\uff1a\u7b2c\u4e00\u6b21\u6309\u300c\u4e0b\u4e00\u500b\u300d\u770b\u7b2c 1 \u500b\u3001\u300c\u4e0a\u4e00\u500b\u300d\u770b\u6700\u5f8c\u4e00\u500b
-        private int currentErrorIndex = -1;                            // ¥Ø«e¬d¬İªº¬O²Ä´X­Ó¿ù»~
-        private readonly List<int> errorTextStarts = new List<int>();  // ¨C­Ó¿ù»~¦b¸Ô²Ó®Ø¤¤ªº°_©l¦r¤¸¦ì¸m
+        private int currentErrorIndex = -1;                            // ç›®å‰æŸ¥çœ‹çš„æ˜¯ç¬¬å¹¾å€‹éŒ¯èª¤
+        private readonly List<int> errorTextStarts = new List<int>();  // æ¯å€‹éŒ¯èª¤åœ¨è©³ç´°æ¡†ä¸­çš„èµ·å§‹å­—å…ƒä½ç½®
         private ComboBox floorCombo;
         private ComboBox groupCombo;
 
         public ModelSnapshot StandardSnapshot { get; private set; }
         public List<StudentResult> Students { get; private set; } = new List<StudentResult>();
 
-        // ¤ñ¹ï¥¢±Ñªº¾Ç¥Í¡]¼Ò«¬¦³°İÃD®É¡^¡G¥u¦³¨º¦ìÅã¥Ü¥¢±Ñ­ì¦]¡A¨ä¥L¾Ç¥Í·Ó±`
+        // æ¯”å°å¤±æ•—çš„å­¸ç”Ÿï¼ˆæ¨¡å‹æœ‰å•é¡Œæ™‚ï¼‰ï¼šåªæœ‰é‚£ä½é¡¯ç¤ºå¤±æ•—åŸå› ï¼Œå…¶ä»–å­¸ç”Ÿç…§å¸¸
         private readonly Dictionary<StudentResult, string> compareFailures = new Dictionary<StudentResult, string>();
 
         private List<CompareError> SafeCompare(ComparisonEngine engine, StudentResult s, string floor)
@@ -64,7 +64,7 @@ namespace RevitGradingTool
         }
         public StudentResult SelectedStudent { get; private set; }
 
-        // µû¤À¼Ğ·Ç¡G§U±Ğ¦b¡uµû¤À¼Ğ·Ç³]©w¡v­×§ï¡A¦s¦b¡u¤å¥ó\BIM§å§ï¨t²Î\µû¤À¼Ğ·Ç.json¡v
+        // è©•åˆ†æ¨™æº–ï¼šåŠ©æ•™åœ¨ã€Œè©•åˆ†æ¨™æº–è¨­å®šã€ä¿®æ”¹ï¼Œå­˜åœ¨ã€Œæ–‡ä»¶\BIMæ‰¹æ”¹ç³»çµ±\è©•åˆ†æ¨™æº–.jsonã€
         public GradingScheme Scheme { get; private set; } = GradingSchemeStore.Load();
         public string SelectedFloor => floorCombo?.SelectedItem?.ToString() ?? "\u5168\u90e8\u6a13\u5c64";
         public string SelectedGroup => groupCombo?.SelectedItem?.ToString() ?? ComparisonEngine.ALL_GROUPS;
@@ -74,25 +74,25 @@ namespace RevitGradingTool
         public event EventHandler ExportRequested;
         public event EventHandler ClearRequested;
 
-        // Ãö³¬­±ªO®ÉÄ²µo¡G¥Ñ TaPanelCommand ¥æµ¹ HighlightEvent ²M°£¼Ğ¦â¡BÃö³¬¾Ç¥Í¼Ò«¬
+        // é—œé–‰é¢æ¿æ™‚è§¸ç™¼ï¼šç”± TaPanelCommand äº¤çµ¦ HighlightEvent æ¸…é™¤æ¨™è‰²ã€é—œé–‰å­¸ç”Ÿæ¨¡å‹
         public event EventHandler ClosingCleanupRequested;
 
-        // ¨Ã±ÆÀËµø¡G¥u¶}±Ò¾Ç¥Í¼Ò«¬©M¼Ğ·Ç¼Ò«¬¥ª¥k¨Ã±Æ¡B¤£¼Ğ¦â
+        // ä¸¦æ’æª¢è¦–ï¼šåªé–‹å•Ÿå­¸ç”Ÿæ¨¡å‹å’Œæ¨™æº–æ¨¡å‹å·¦å³ä¸¦æ’ã€ä¸æ¨™è‰²
         public event EventHandler<StudentResult> SideBySideRequested;
 
-        // ©ñ¤j¨ì¬Y­Ó¿ù»~¡G¾Ç¥Í¡B¿ù»~¯Á¤Ş¡]¥Ñ TaPanelCommand ¥æµ¹ HighlightEvent ¦b Revit ¤¤°õ¦æ¡^
+        // æ”¾å¤§åˆ°æŸå€‹éŒ¯èª¤ï¼šå­¸ç”Ÿã€éŒ¯èª¤ç´¢å¼•ï¼ˆç”± TaPanelCommand äº¤çµ¦ HighlightEvent åœ¨ Revit ä¸­åŸ·è¡Œï¼‰
         public event Action<StudentResult, int> FocusRequested;
 
-        // ¨Ï¥ÎªÌ¿ï¦n¼Ğ·Ç¼Ò«¬ .rvt »P¾Ç¥Í¼Ò«¬«áÄ²µo¡A¥Ñ TaPanelCommand ¥æµ¹ AutoImportEvent ¶}ÀÉÂà´«
+        // ä½¿ç”¨è€…é¸å¥½æ¨™æº–æ¨¡å‹ .rvt èˆ‡å­¸ç”Ÿæ¨¡å‹å¾Œè§¸ç™¼ï¼Œç”± TaPanelCommand äº¤çµ¦ AutoImportEvent é–‹æª”è½‰æ›
         public event Action<string, string[]> ImportRequested;
         private string standardRvtPath;
 
-        // ¼Ğ·Ç¼Ò«¬ªºÀÉ¦W¡]¶×¥X³ø§i®É¼g¦b³ø§i¸Ì¡^
+        // æ¨™æº–æ¨¡å‹çš„æª”åï¼ˆåŒ¯å‡ºå ±å‘Šæ™‚å¯«åœ¨å ±å‘Šè£¡ï¼‰
         public string StandardFileName => string.IsNullOrEmpty(standardRvtPath) ? "" : System.IO.Path.GetFileName(standardRvtPath);
 
         public TaPanel()
         {
-            // §U±Ğ§ï¹Lªº®e®t³]©w¡]¨S¦³´N¥Î¹w³]­È¡^
+            // åŠ©æ•™æ”¹éçš„å®¹å·®è¨­å®šï¼ˆæ²’æœ‰å°±ç”¨é è¨­å€¼ï¼‰
             ComparisonEngine.Tolerances = ToleranceSettingsStore.Load();
             InitializeUI();
         }
@@ -106,7 +106,7 @@ namespace RevitGradingTool
             this.FormBorderStyle = FormBorderStyle.Sizable;
             this.TopMost = true;
 
-            // Ãö³¬­±ªO®É¦Û°Ê²M°£¼Ğ¦â»P¼Ğ°O¡AÁ×§K§U±Ğ¦sÀÉ®É§â¼Ğ¦â¦s¶i¼Ğ·Ç¼Ò«¬
+            // é—œé–‰é¢æ¿æ™‚è‡ªå‹•æ¸…é™¤æ¨™è‰²èˆ‡æ¨™è¨˜ï¼Œé¿å…åŠ©æ•™å­˜æª”æ™‚æŠŠæ¨™è‰²å­˜é€²æ¨™æº–æ¨¡å‹
             this.FormClosing += (s, e) => ClosingCleanupRequested?.Invoke(this, EventArgs.Empty);
 
             loadStandardBtn = new Button
@@ -143,7 +143,7 @@ namespace RevitGradingTool
             floorCombo.SelectedIndex = 0;
             floorCombo.SelectedIndexChanged += (s, e) => RefreshStudentList();
 
-            // ºc¥óÃş§O¿z¿ï¡G¥u¬İµ²ºc¡B«Ø¿v¡B¼Ó±è§ß¤â¡B³]³Æ®a¨ã¡K¡]¤ñ¹ï¤@¦¸¡A¤Á´«¥u¬O¿z¿ïÅã¥Ü¡^
+            // æ§‹ä»¶é¡åˆ¥ç¯©é¸ï¼šåªçœ‹çµæ§‹ã€å»ºç¯‰ã€æ¨“æ¢¯æ‰¶æ‰‹ã€è¨­å‚™å®¶å…·â€¦ï¼ˆæ¯”å°ä¸€æ¬¡ï¼Œåˆ‡æ›åªæ˜¯ç¯©é¸é¡¯ç¤ºï¼‰
             var groupLabel = new Label
             {
                 Text = "\u69cb\u4ef6\u985e\u5225\uff1a",
@@ -163,7 +163,7 @@ namespace RevitGradingTool
             groupCombo.SelectedIndex = 0;
             groupCombo.SelectedIndexChanged += (s, e) => RefreshStudentList();
 
-            // ¼Ó¼h½d³ò¡Bºc¥óÃş§O¨Ã±Æ¡A¤W¤U¯dªÅ¶¡
+            // æ¨“å±¤ç¯„åœã€æ§‹ä»¶é¡åˆ¥ä¸¦æ’ï¼Œä¸Šä¸‹ç•™ç©ºé–“
             foreach (Control c in new Control[] { floorLabel, floorCombo, groupLabel, groupCombo })
             {
                 c.Dock = DockStyle.Fill;
@@ -202,12 +202,12 @@ namespace RevitGradingTool
                 Dock = DockStyle.Top,
                 Height = 180,
                 Font = new System.Drawing.Font("Microsoft JhengHei", 10),
-                DrawMode = DrawMode.OwnerDrawFixed,   // ¦Û¤vµe¤TÄæ¡A¤¤¤å¦r¤~·|¹ï»ô
+                DrawMode = DrawMode.OwnerDrawFixed,   // è‡ªå·±ç•«ä¸‰æ¬„ï¼Œä¸­æ–‡å­—æ‰æœƒå°é½Š
                 ItemHeight = 22
             };
             studentListBox.SelectedIndexChanged += StudentListBox_SelectedIndexChanged;
             studentListBox.DrawItem += StudentListBox_DrawItem;
-            // ¦Û¤vµeªº²M³æ¦bµøµ¡ÁY©ñ®É¥u·|­«µe·sÅS¥Xªº³¡¤À¡AÁY¯¶®Éµeªº¡u¡K¡v·|´İ¯d¡A©Ò¥H¾ã­Ó­«µe
+            // è‡ªå·±ç•«çš„æ¸…å–®åœ¨è¦–çª—ç¸®æ”¾æ™‚åªæœƒé‡ç•«æ–°éœ²å‡ºçš„éƒ¨åˆ†ï¼Œç¸®çª„æ™‚ç•«çš„ã€Œâ€¦ã€æœƒæ®˜ç•™ï¼Œæ‰€ä»¥æ•´å€‹é‡ç•«
             studentListBox.Resize += (s, e) => studentListBox.Invalidate();
 
             errorCountLabel = new Label
@@ -228,7 +228,7 @@ namespace RevitGradingTool
             };
             highlightBtn.Click += HighlightBtn_Click;
 
-            // ¥u§â¼Ğ·Ç¼Ò«¬©M¾Ç¥Í¼Ò«¬¥ª¥k¨Ã±Æ¡B¤£¼Ğ¦â¡A¤è«Kª½±µ¥Î²´·ú¤ñ¸û
+            // åªæŠŠæ¨™æº–æ¨¡å‹å’Œå­¸ç”Ÿæ¨¡å‹å·¦å³ä¸¦æ’ã€ä¸æ¨™è‰²ï¼Œæ–¹ä¾¿ç›´æ¥ç”¨çœ¼ç›æ¯”è¼ƒ
             sideBySideBtn = new Button
             {
                 Text = "\u4e26\u6392\u6aa2\u8996\uff08\u4e0d\u6a19\u8272\uff09",
@@ -243,7 +243,7 @@ namespace RevitGradingTool
                     SideBySideRequested?.Invoke(this, SelectedStudent);
             };
 
-            // ¿ù»~¾ÉÄı¡G¸õ¨ì¤W¤@­Ó / ¤U¤@­Ó¿ù»~¨Ã©ñ¤j¡]¦b¿ù»~¸Ô²Ó¸ÌÂI¨â¤U¬Y­Ó¿ù»~¡A¤]·|ª½±µ©ñ¤j¨ì¨º¸Ì¡^
+            // éŒ¯èª¤å°è¦½ï¼šè·³åˆ°ä¸Šä¸€å€‹ / ä¸‹ä¸€å€‹éŒ¯èª¤ä¸¦æ”¾å¤§ï¼ˆåœ¨éŒ¯èª¤è©³ç´°è£¡é»å…©ä¸‹æŸå€‹éŒ¯èª¤ï¼Œä¹Ÿæœƒç›´æ¥æ”¾å¤§åˆ°é‚£è£¡ï¼‰
             prevBtn = new Button
             {
                 Text = "\u25c0 \u4e0a\u4e00\u500b\u932f\u8aa4",
@@ -256,7 +256,7 @@ namespace RevitGradingTool
             {
                 if (SelectedStudent == null || SelectedStudent.Errors.Count == 0) return;
                 int n = SelectedStudent.Errors.Count;
-                // ­è¿ï¾Ç¥Í¡BÁÙ¨S¬İ¹L¥ô¦ó¿ù»~®É¡A¡u¤W¤@­Ó¡v±q³Ì«á¤@­Ó¶}©l
+                // å‰›é¸å­¸ç”Ÿã€é‚„æ²’çœ‹éä»»ä½•éŒ¯èª¤æ™‚ï¼Œã€Œä¸Šä¸€å€‹ã€å¾æœ€å¾Œä¸€å€‹é–‹å§‹
                 currentErrorIndex = navStarted ? (currentErrorIndex - 1 + n) % n : n - 1;
                 navStarted = true;
                 FocusCurrentError();
@@ -273,7 +273,7 @@ namespace RevitGradingTool
             nextBtn.Click += (s, e) =>
             {
                 if (SelectedStudent == null || SelectedStudent.Errors.Count == 0) return;
-                // ­è¿ï¾Ç¥Í¡BÁÙ¨S¬İ¹L¥ô¦ó¿ù»~®É¡A¡u¤U¤@­Ó¡v¥ı¬İ²Ä 1 ­Ó
+                // å‰›é¸å­¸ç”Ÿã€é‚„æ²’çœ‹éä»»ä½•éŒ¯èª¤æ™‚ï¼Œã€Œä¸‹ä¸€å€‹ã€å…ˆçœ‹ç¬¬ 1 å€‹
                 currentErrorIndex = navStarted ? (currentErrorIndex + 1) % SelectedStudent.Errors.Count : 0;
                 navStarted = true;
                 FocusCurrentError();
@@ -307,7 +307,7 @@ namespace RevitGradingTool
                 Font = new System.Drawing.Font("Microsoft JhengHei", 9),
                 BackColor = System.Drawing.Color.WhiteSmoke
             };
-            // ÂI¤@¤U¿ù»~ = ³]¬°¥Ø«e¿ù»~¡FÂI¨â¤U = ª½±µ©ñ¤j¨ì¸Ó³B
+            // é»ä¸€ä¸‹éŒ¯èª¤ = è¨­ç‚ºç›®å‰éŒ¯èª¤ï¼›é»å…©ä¸‹ = ç›´æ¥æ”¾å¤§åˆ°è©²è™•
             errorDetailBox.MouseUp += (s, e) => SelectErrorAtCaret();
             errorDetailBox.DoubleClick += (s, e) => { if (SelectErrorAtCaret()) FocusCurrentError(); };
 
@@ -329,7 +329,7 @@ namespace RevitGradingTool
             };
             clearBtn.Click += (s, e) => ClearRequested?.Invoke(this, e);
 
-            // §ÛÅ§ÀË¬d¡G¤ñ¹ï¨C¨â¦ì¾Ç¥Í¡B¾Ç¥Í©M¼Ğ·Çµª®×¦@¥Îªººc¥ó UniqueId
+            // æŠ„è¥²æª¢æŸ¥ï¼šæ¯”å°æ¯å…©ä½å­¸ç”Ÿã€å­¸ç”Ÿå’Œæ¨™æº–ç­”æ¡ˆå…±ç”¨çš„æ§‹ä»¶ UniqueId
             plagiarismBtn = new Button
             {
                 Text = "\u6284\u8972\u6aa2\u67e5",
@@ -339,7 +339,7 @@ namespace RevitGradingTool
             };
             plagiarismBtn.Click += (s, e) => ShowPlagiarismReport();
 
-            // µû¤À¼Ğ·Ç³]©w¡G¦Ê¤À¨î¡şµ¥²Ä¨î¡B¨CºØ¿ù»~¦©´X¤À¡BÃş§O¥[Åv¡Bµ¥²ÄªùÂe
+            // è©•åˆ†æ¨™æº–è¨­å®šï¼šç™¾åˆ†åˆ¶ï¼ç­‰ç¬¬åˆ¶ã€æ¯ç¨®éŒ¯èª¤æ‰£å¹¾åˆ†ã€é¡åˆ¥åŠ æ¬Šã€ç­‰ç¬¬é–€æª»
             schemeBtn = new Button
             {
                 Text = "\u8a55\u5206\u6a19\u6e96\u8a2d\u5b9a",
@@ -349,7 +349,7 @@ namespace RevitGradingTool
             };
             schemeBtn.Click += (s, e) => ShowSchemeEditor();
 
-            // ®e®t³]©w¡G¦ì¸m¡B°Ñ¼Æ¡B±ÛÂàªº®e³\»~®t¡A§ï§¹·|­«·s¤ñ¹ï©Ò¦³¾Ç¥Í
+            // å®¹å·®è¨­å®šï¼šä½ç½®ã€åƒæ•¸ã€æ—‹è½‰çš„å®¹è¨±èª¤å·®ï¼Œæ”¹å®Œæœƒé‡æ–°æ¯”å°æ‰€æœ‰å­¸ç”Ÿ
             toleranceBtn = new Button
             {
                 Text = "\u5bb9\u5dee\u8a2d\u5b9a",
@@ -359,7 +359,7 @@ namespace RevitGradingTool
             };
             toleranceBtn.Click += (s, e) => ShowToleranceEditor();
 
-            // ¤ñ¹ï½d³ò³]©w¡G³o¤@¶¥¬q¤£µû¤Àªººc¥ó¡]¦a§Î¡B¨®¹D¡BºŞ¹D¶¡¡K¡^¤£¤ñ¹ï¡A¨C­Ó¼Ğ·Ç¼Ò«¬¦U¦s¤@¥÷
+            // æ¯”å°ç¯„åœè¨­å®šï¼šé€™ä¸€éšæ®µä¸è©•åˆ†çš„æ§‹ä»¶ï¼ˆåœ°å½¢ã€è»Šé“ã€ç®¡é“é–“â€¦ï¼‰ä¸æ¯”å°ï¼Œæ¯å€‹æ¨™æº–æ¨¡å‹å„å­˜ä¸€ä»½
             scopeBtn = new Button
             {
                 Text = "\u6bd4\u5c0d\u7bc4\u570d\u8a2d\u5b9a",
@@ -369,7 +369,7 @@ namespace RevitGradingTool
             };
             scopeBtn.Click += (s, e) => ShowScopeEditor();
 
-            // ¤T­Ó³]©w«ö¶s¨Ã±Æ¤@¦C¡A¤£¦û­±ªO°ª«×
+            // ä¸‰å€‹è¨­å®šæŒ‰éˆ•ä¸¦æ’ä¸€åˆ—ï¼Œä¸ä½”é¢æ¿é«˜åº¦
             var settingsRow = new TableLayoutPanel
             {
                 Dock = DockStyle.Top,
@@ -386,7 +386,7 @@ namespace RevitGradingTool
             settingsRow.Controls.Add(toleranceBtn, 1, 0);
             settingsRow.Controls.Add(scopeBtn, 2, 0);
 
-            // ¶i«×±ø¡G¥­±`ÁôÂÃ¡A¶×¤J©Î­«·s¤ñ¹ï®ÉÅã¥Ü¦bª¬ºA¤å¦r¤U¤è
+            // é€²åº¦æ¢ï¼šå¹³å¸¸éš±è—ï¼ŒåŒ¯å…¥æˆ–é‡æ–°æ¯”å°æ™‚é¡¯ç¤ºåœ¨ç‹€æ…‹æ–‡å­—ä¸‹æ–¹
             progressBar = new ProgressBar
             {
                 Dock = DockStyle.Top,
@@ -422,7 +422,7 @@ namespace RevitGradingTool
             };
             if (dlg.ShowDialog() != DialogResult.OK) return;
 
-            // ¥u°O¤U¸ô®|¡F¹ê»Ú¶}ÀÉ¸ÑªR­nµ¥¿ï§¹¾Ç¥Í¸ê®Æ§¨¡A¦b Revit API Àô¹Ò¤¤¤@°_°õ¦æ
+            // åªè¨˜ä¸‹è·¯å¾‘ï¼›å¯¦éš›é–‹æª”è§£æè¦ç­‰é¸å®Œå­¸ç”Ÿè³‡æ–™å¤¾ï¼Œåœ¨ Revit API ç’°å¢ƒä¸­ä¸€èµ·åŸ·è¡Œ
             standardRvtPath = dlg.FileName;
             loadStandardBtn.Text = $"\u6a19\u6e96\u6a21\u578b\uff1a{System.IO.Path.GetFileName(standardRvtPath)}";
             loadStudentsBtn.Enabled = true;
@@ -440,7 +440,7 @@ namespace RevitGradingTool
             };
             if (dlg.ShowDialog() != DialogResult.OK) return;
 
-            // ¥ş¿ï¸ê®Æ§¨®É·|¤@°_¿ï¨ì Revit ¦Û°Ê³Æ¥÷ÀÉ¡]¨Ò¦p¡uxxx.0001.rvt¡v¡^¡A¤£·í¦¨¾Ç¥Í
+            // å…¨é¸è³‡æ–™å¤¾æ™‚æœƒä¸€èµ·é¸åˆ° Revit è‡ªå‹•å‚™ä»½æª”ï¼ˆä¾‹å¦‚ã€Œxxx.0001.rvtã€ï¼‰ï¼Œä¸ç•¶æˆå­¸ç”Ÿ
             var files = dlg.FileNames.Where(f => !IsRevitBackup(f)).ToArray();
             if (files.Length == 0) return;
 
@@ -451,12 +451,12 @@ namespace RevitGradingTool
 
         }
 
-        // Revit ¦sÀÉ®É¦Û°Ê²£¥Íªº³Æ¥÷ÀÉ¡GÀÉ¦Wµ²§À¬O¡u.0001.rvt¡v³oºØ 4 ¦ì¼Æ½s¸¹
+        // Revit å­˜æª”æ™‚è‡ªå‹•ç”¢ç”Ÿçš„å‚™ä»½æª”ï¼šæª”åçµå°¾æ˜¯ã€Œ.0001.rvtã€é€™ç¨® 4 ä½æ•¸ç·¨è™Ÿ
         public static bool IsRevitBackup(string path) =>
             System.Text.RegularExpressions.Regex.IsMatch(System.IO.Path.GetFileName(path), @"\.\d{4}\.rvt$",
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
-        // ¥H¤U¥Ñ AutoImportEvent ¦b Revit ¥D°õ¦æºü©I¥s
+        // ä»¥ä¸‹ç”± AutoImportEvent åœ¨ Revit ä¸»åŸ·è¡Œç·’å‘¼å«
 
         public void ShowProgress(string text)
         {
@@ -464,7 +464,7 @@ namespace RevitGradingTool
             errorCountLabel.Refresh();
         }
 
-        // Åã¥Ü¤å¦r©M¶i«×±ø¡]²Ä current ­Ó¡A¦@ total ­Ó¡^
+        // é¡¯ç¤ºæ–‡å­—å’Œé€²åº¦æ¢ï¼ˆç¬¬ current å€‹ï¼Œå…± total å€‹ï¼‰
         public void ShowProgress(string text, int current, int total)
         {
             if (total > 0)
@@ -492,29 +492,29 @@ namespace RevitGradingTool
         public void SetStandard(ModelSnapshot standard, string fileName)
         {
             StandardSnapshot = standard;
-            // ³o­Ó¼Ğ·Ç¼Ò«¬¡]³o¤@¶¥¬q¡^ªº¤ñ¹ï½d³ò¡F¨S³]©w¹L´N¥ş³¡¤ñ¹ï
+            // é€™å€‹æ¨™æº–æ¨¡å‹ï¼ˆé€™ä¸€éšæ®µï¼‰çš„æ¯”å°ç¯„åœï¼›æ²’è¨­å®šéå°±å…¨éƒ¨æ¯”å°
             ComparisonEngine.Scope = ComparisonScopeStore.Load(fileName);
-            foreach (var s in Students) s.ErrorsByFloor.Clear();  // ¼Ğ·Ç¼Ò«¬´«¤F¡AÂÂªº¤ñ¹ïµ²ªG§@¼o
+            foreach (var s in Students) s.ErrorsByFloor.Clear();  // æ¨™æº–æ¨¡å‹æ›äº†ï¼ŒèˆŠçš„æ¯”å°çµæœä½œå»¢
 
             loadStandardBtn.Text = $"\u6a19\u6e96\u6a21\u578b\uff1a{fileName}";
 
-            // ¤ÀªR¼Ó¼h
+            // åˆ†ææ¨“å±¤
             floorCombo.Items.Clear();
             floorCombo.Items.Add("\u5168\u90e8\u6a13\u5c64");
             FloorRanges = AnalyzeFloors(StandardSnapshot);
             var floors = ComparisonEngine.OrderFloors(FloorRanges.Keys, FloorRanges, StandardSnapshot.Levels);
             foreach (var floor in floors)
                 floorCombo.Items.Add(floor);
-            // ¼Ó¼h½d³ò¡]¥Ñ³Ì¤U¼h²Ö­p¨ì¬Y¤@¼h¡^¡G¤À¶¥¬q§@·~¥Î¦P¤@­Ó¼Ğ·Ç¼Ò«¬¡A¥u¤ñ¹ï¡B¥uµû¤À¨ì³o¤@¼h
+            // æ¨“å±¤ç¯„åœï¼ˆç”±æœ€ä¸‹å±¤ç´¯è¨ˆåˆ°æŸä¸€å±¤ï¼‰ï¼šåˆ†éšæ®µä½œæ¥­ç”¨åŒä¸€å€‹æ¨™æº–æ¨¡å‹ï¼Œåªæ¯”å°ã€åªè©•åˆ†åˆ°é€™ä¸€å±¤
             for (int k = 1; k < floors.Count; k++)
                 floorCombo.Items.Add(floors[0] + ComparisonEngine.FLOOR_RANGE_SEP + floors[k]);
-            floorCombo.SelectedIndex = 0;  // ·|Ä²µo RefreshStudentList¡A¦¹®É¾Ç¥Í²M³æÁÙ¬OÂÂªº
+            floorCombo.SelectedIndex = 0;  // æœƒè§¸ç™¼ RefreshStudentListï¼Œæ­¤æ™‚å­¸ç”Ÿæ¸…å–®é‚„æ˜¯èˆŠçš„
         }
 
-        // ³Ìªñ¤@¦¸¶×¤Jªº¸ü¤J®É¶¡¡]¶×¥X Excel ®É¼g¦¨¡u¸ü¤J®É¶¡¡v­¶¡^
+        // æœ€è¿‘ä¸€æ¬¡åŒ¯å…¥çš„è¼‰å…¥æ™‚é–“ï¼ˆåŒ¯å‡º Excel æ™‚å¯«æˆã€Œè¼‰å…¥æ™‚é–“ã€é ï¼‰
         public ImportTiming LastImportTiming { get; private set; }
 
-        // ¶×¤J§¹¦¨«á¦b¿ù»~¸Ô²Ó°ÏÅã¥Ü¸ü¤J®É¶¡¡FÂI¿ï¾Ç¥Í«á·|´«¦¨¸Ó¾Ç¥Íªº¿ù»~
+        // åŒ¯å…¥å®Œæˆå¾Œåœ¨éŒ¯èª¤è©³ç´°å€é¡¯ç¤ºè¼‰å…¥æ™‚é–“ï¼›é»é¸å­¸ç”Ÿå¾Œæœƒæ›æˆè©²å­¸ç”Ÿçš„éŒ¯èª¤
         public void SetImportTiming(ImportTiming timing, string logPath)
         {
             LastImportTiming = timing;
@@ -539,7 +539,7 @@ namespace RevitGradingTool
             ShowProgress($"\u5b8c\u6210\uff1a\u5171\u6bd4\u5c0d {Students.Count} \u4f4d\u5b78\u751f\uff0c\u9ede\u9078\u67e5\u770b\u932f\u8aa4");
         }
 
-        // ¥ş³¡¼Ó¼hªº¤ñ¹ïµ²ªG¡]µû¤À¥Î¡^¡G¤w¸gºâ¹L´Nª½±µ®³¡A¨Sºâ¹L¤~¤ñ¹ï¤@¦¸
+        // å…¨éƒ¨æ¨“å±¤çš„æ¯”å°çµæœï¼ˆè©•åˆ†ç”¨ï¼‰ï¼šå·²ç¶“ç®—éå°±ç›´æ¥æ‹¿ï¼Œæ²’ç®—éæ‰æ¯”å°ä¸€æ¬¡
         private List<CompareError> AllErrorsOf(StudentResult s)
         {
             if (s == null || s.Snapshot == null || StandardSnapshot == null) return new List<CompareError>();
@@ -549,12 +549,12 @@ namespace RevitGradingTool
                 var engine = new ComparisonEngine();
                 all = SafeCompare(engine, s, ComparisonEngine.ALL_FLOORS);
                 s.ErrorsByFloor[ComparisonEngine.ALL_FLOORS] = all;
-                s.Notices = engine.Notices.ToList();   // ´£¿ô¡]¤£¦©¤À¡^¸òµÛ¥ş³¡¼Ó¼hªº¤ñ¹ïµ²ªG¤@°_ºâ
+                s.Notices = engine.Notices.ToList();   // æé†’ï¼ˆä¸æ‰£åˆ†ï¼‰è·Ÿè‘—å…¨éƒ¨æ¨“å±¤çš„æ¯”å°çµæœä¸€èµ·ç®—
             }
             return all;
         }
 
-        // µû¤À¼Ğ·Ç³]©w¡G¥ÎÄİ©Êªí½s¿è¤@¥÷½Æ¥»¡A«ö¡uÀx¦s¡v¤~®M¥Î¨Ã¦sÀÉ¡A¾Ç¥Í²M³æªº¦¨ÁZ·|¥ß¨è§ó·s
+        // è©•åˆ†æ¨™æº–è¨­å®šï¼šç”¨å±¬æ€§è¡¨ç·¨è¼¯ä¸€ä»½è¤‡æœ¬ï¼ŒæŒ‰ã€Œå„²å­˜ã€æ‰å¥—ç”¨ä¸¦å­˜æª”ï¼Œå­¸ç”Ÿæ¸…å–®çš„æˆç¸¾æœƒç«‹åˆ»æ›´æ–°
         private void ShowSchemeEditor()
         {
             var edit = Scheme.Clone();
@@ -615,20 +615,20 @@ namespace RevitGradingTool
             form.ShowDialog(this);
         }
 
-        // ®e®t³]©w¡G¥ÎÄİ©Êªí½s¿è¤@¥÷½Æ¥»¡A«ö¡uÀx¦s¡v¤~®M¥Î¨Ã¦sÀÉ¡A¨Ã¥Î·sªº®e®t­«·s¤ñ¹ï©Ò¦³¾Ç¥Í
+        // å®¹å·®è¨­å®šï¼šç”¨å±¬æ€§è¡¨ç·¨è¼¯ä¸€ä»½è¤‡æœ¬ï¼ŒæŒ‰ã€Œå„²å­˜ã€æ‰å¥—ç”¨ä¸¦å­˜æª”ï¼Œä¸¦ç”¨æ–°çš„å®¹å·®é‡æ–°æ¯”å°æ‰€æœ‰å­¸ç”Ÿ
         private void ShowToleranceEditor()
         {
             ToleranceSettings edited;
             if (!ToleranceDialog.Edit(this, ComparisonEngine.Tolerances, out edited)) return;
             ComparisonEngine.Tolerances = edited;
             string path = ToleranceSettingsStore.Save(edited);
-            foreach (var st in Students) st.ErrorsByFloor.Clear();   // ®e®t§ï¤F¡A¤ñ¹ïµ²ªG¥ş³¡­«ºâ
+            foreach (var st in Students) st.ErrorsByFloor.Clear();   // å®¹å·®æ”¹äº†ï¼Œæ¯”å°çµæœå…¨éƒ¨é‡ç®—
             RefreshStudentList();
             if (path == null)
                 MessageBox.Show(this, "\u5bb9\u5dee\u8a2d\u5b9a\u5df2\u5957\u7528\uff0c\u4f46\u5b58\u6a94\u5931\u6557\uff0c\u4e0b\u6b21\u958b\u555f\u9762\u677f\u6703\u56de\u5230\u539f\u672c\u7684\u8a2d\u5b9a\u3002", "\u5bb9\u5dee\u8a2d\u5b9a");
         }
 
-        // ¤ñ¹ï½d³ò³]©w¡GÀx¦s«á®M¥Î¨ì³o­Ó¼Ğ·Ç¼Ò«¬¡A¨Ã­«·s¤ñ¹ï©Ò¦³¾Ç¥Í
+        // æ¯”å°ç¯„åœè¨­å®šï¼šå„²å­˜å¾Œå¥—ç”¨åˆ°é€™å€‹æ¨™æº–æ¨¡å‹ï¼Œä¸¦é‡æ–°æ¯”å°æ‰€æœ‰å­¸ç”Ÿ
         private void ShowScopeEditor()
         {
             if (StandardSnapshot == null)
@@ -642,18 +642,18 @@ namespace RevitGradingTool
                 return;
             ComparisonEngine.Scope = edited;
             string path = ComparisonScopeStore.Save(StandardFileName, edited);
-            foreach (var st in Students) st.ErrorsByFloor.Clear();   // ½d³ò§ï¤F¡A¤ñ¹ïµ²ªG¥ş³¡­«ºâ
+            foreach (var st in Students) st.ErrorsByFloor.Clear();   // ç¯„åœæ”¹äº†ï¼Œæ¯”å°çµæœå…¨éƒ¨é‡ç®—
             RefreshStudentList();
             if (path == null)
                 MessageBox.Show(this, "\u6bd4\u5c0d\u7bc4\u570d\u5df2\u5957\u7528\uff0c\u4f46\u5b58\u6a94\u5931\u6557\uff0c\u4e0b\u6b21\u9078\u9019\u500b\u6a19\u6e96\u6a21\u578b\u6642\u6703\u56de\u5230\u5168\u90e8\u6bd4\u5c0d\u3002", "\u6bd4\u5c0d\u7bc4\u570d\u8a2d\u5b9a");
         }
 
-        // §ÛÅ§ÀË¬d¡]­±ªO«ö¶s»P¶×¥X Excel ¦@¥Î¡^¡G¥Î¥ş³¡¾Ç¥Íªº§Ö·Ó¡A¤£¨ü¼Ó¼h¡şÃş§O¿z¿ï¼vÅT
+        // æŠ„è¥²æª¢æŸ¥ï¼ˆé¢æ¿æŒ‰éˆ•èˆ‡åŒ¯å‡º Excel å…±ç”¨ï¼‰ï¼šç”¨å…¨éƒ¨å­¸ç”Ÿçš„å¿«ç…§ï¼Œä¸å—æ¨“å±¤ï¼é¡åˆ¥ç¯©é¸å½±éŸ¿
         public PlagiarismReport RunPlagiarismCheck()
         {
             var names = new List<string>();
             var snaps = new List<ModelSnapshot>();
-            var errs = new List<List<CompareError>>();   // ¦@¦P¿ù»~¤ñ¹ï¥Î¡G¨C¦ì¾Ç¥Í¥ş³¡¼Ó¼hªº¤ñ¹ïµ²ªG
+            var errs = new List<List<CompareError>>();   // å…±åŒéŒ¯èª¤æ¯”å°ç”¨ï¼šæ¯ä½å­¸ç”Ÿå…¨éƒ¨æ¨“å±¤çš„æ¯”å°çµæœ
             foreach (var s in Students)
             {
                 if (s.Snapshot == null) continue;
@@ -695,9 +695,9 @@ namespace RevitGradingTool
             form.ShowDialog(this);
         }
 
-        // ¶×¥X³ø§i¥Î¡G¨C¦ì¾Ç¥Í¡u¿ïªº¼Ó¼h¡]©Î¼Ó¼h½d³ò¡^¡B¥ş³¡Ãş§O¡vªº¤ñ¹ïµ²ªG¡A¤£¨üÃş§O¿z¿ï¼vÅT
-        // §¹¦¨«×¥Î¡G¼Ğ·Ç¼Ò«¬¤¤­n¤ñ¹ïªººc¥ó¼Æ¡]¦©±¼¤ñ¹ï½d³ò±Æ°£ªº¡^
-        //   ¥uºâ¿ïªº¼Ó¼h¡]©Î¼Ó¼h½d³ò¡^
+        // åŒ¯å‡ºå ±å‘Šç”¨ï¼šæ¯ä½å­¸ç”Ÿã€Œé¸çš„æ¨“å±¤ï¼ˆæˆ–æ¨“å±¤ç¯„åœï¼‰ã€å…¨éƒ¨é¡åˆ¥ã€çš„æ¯”å°çµæœï¼Œä¸å—é¡åˆ¥ç¯©é¸å½±éŸ¿
+        // å®Œæˆåº¦ç”¨ï¼šæ¨™æº–æ¨¡å‹ä¸­è¦æ¯”å°çš„æ§‹ä»¶æ•¸ï¼ˆæ‰£æ‰æ¯”å°ç¯„åœæ’é™¤çš„ï¼‰
+        //   åªç®—é¸çš„æ¨“å±¤ï¼ˆæˆ–æ¨“å±¤ç¯„åœï¼‰
         private int ScoredStandardCount()
         {
             if (StandardSnapshot == null) return 0;
@@ -706,7 +706,7 @@ namespace RevitGradingTool
                                                         (ComparisonEngine.Scope == null || !ComparisonEngine.Scope.Excludes(e)));
         }
 
-        // µû¤À¥Îªº¿ù»~¡G¿ïªº¼Ó¼h¡]©Î¼Ó¼h½d³ò¡^¡B¥ş³¡Ãş§O¡FÁÙ¨S¤ñ¹ï¹L´N¤ñ¹ï¤@¦¸
+        // è©•åˆ†ç”¨çš„éŒ¯èª¤ï¼šé¸çš„æ¨“å±¤ï¼ˆæˆ–æ¨“å±¤ç¯„åœï¼‰ã€å…¨éƒ¨é¡åˆ¥ï¼›é‚„æ²’æ¯”å°éå°±æ¯”å°ä¸€æ¬¡
         private List<CompareError> ScoreErrorsOf(StudentResult s)
         {
             if (s == null || s.Snapshot == null || StandardSnapshot == null) return new List<CompareError>();
@@ -729,7 +729,7 @@ namespace RevitGradingTool
             foreach (var s in Students)
             {
                 if (s.Snapshot == null) continue;
-                var all = ScoreErrorsOf(s);   // ¿ï¤F¼Ó¼h¡]½d³ò¡^®É³ø§i¥u§t³o´X¼h
+                var all = ScoreErrorsOf(s);   // é¸äº†æ¨“å±¤ï¼ˆç¯„åœï¼‰æ™‚å ±å‘Šåªå«é€™å¹¾å±¤
                 results.Add(new StudentResult
                 {
                     Name = s.Name, RvtPath = s.RvtPath, Snapshot = s.Snapshot, Errors = all,
@@ -756,7 +756,7 @@ namespace RevitGradingTool
                 }
             }
 
-            // ¥[¤W½w½Ä°Ï
+            // åŠ ä¸Šç·©è¡å€
             var keys = new List<string>(result.Keys);
             foreach (var key in keys)
             {
@@ -767,8 +767,8 @@ namespace RevitGradingTool
             return result;
         }
 
-        // ¾Ç¥Í²M³æ¤À¤TÄæ¡G¾Ç¸¹ ©m¦W¡B¿ù»~¸ê°T¡B¿ù»~¼Æ¡C
-        // ÀÉ¦W«e¨â¬q¬O¾Ç¸¹©M©m¦W¡A¨ä¾l¬O¿ù»~¸ê°T¡]¥¿¦¡§å§ïªºÀÉ¦W¥u¦³¾Ç¸¹©m¦W¡A²Ä¤GÄæ¯dªÅ¡^
+        // å­¸ç”Ÿæ¸…å–®åˆ†ä¸‰æ¬„ï¼šå­¸è™Ÿ å§“åã€éŒ¯èª¤è³‡è¨Šã€éŒ¯èª¤æ•¸ã€‚
+        // æª”åå‰å…©æ®µæ˜¯å­¸è™Ÿå’Œå§“åï¼Œå…¶é¤˜æ˜¯éŒ¯èª¤è³‡è¨Šï¼ˆæ­£å¼æ‰¹æ”¹çš„æª”ååªæœ‰å­¸è™Ÿå§“åï¼Œç¬¬äºŒæ¬„ç•™ç©ºï¼‰
         private class StudentRow
         {
             public readonly string[] Cols;
@@ -786,7 +786,7 @@ namespace RevitGradingTool
 
         private readonly int[] studentColX = { 2, 0, 0 };
 
-        // ¨CÄæ¼e«×¨Ì¸ÓÄæ³Ìªøªº¤å¦r¨M©w
+        // æ¯æ¬„å¯¬åº¦ä¾è©²æ¬„æœ€é•·çš„æ–‡å­—æ±ºå®š
         private void ComputeStudentColumns()
         {
             const int GAP = 28;
@@ -815,7 +815,7 @@ namespace RevitGradingTool
             var color = selected ? System.Drawing.SystemColors.HighlightText : e.ForeColor;
             for (int c = 0; c < 3; c++)
             {
-                // ¨CÄæ¥uµe¦b¦Û¤vªº¼e«×¤º¡]¨ì¤U¤@Äæ¶}ÀY¬°¤î¡^¡A³Ì«á¤@Äæµe¨ì²M³æ¥kÃä
+                // æ¯æ¬„åªç•«åœ¨è‡ªå·±çš„å¯¬åº¦å…§ï¼ˆåˆ°ä¸‹ä¸€æ¬„é–‹é ­ç‚ºæ­¢ï¼‰ï¼Œæœ€å¾Œä¸€æ¬„ç•«åˆ°æ¸…å–®å³é‚Š
                 int right = c < 2 && studentColX[c + 1] > studentColX[c] ? studentColX[c + 1] : e.Bounds.Width;
                 var rect = new System.Drawing.Rectangle(
                     e.Bounds.X + studentColX[c], e.Bounds.Y, Math.Max(0, right - studentColX[c]), e.Bounds.Height);
@@ -835,7 +835,7 @@ namespace RevitGradingTool
             string floor = SelectedFloor;
             string group = SelectedGroup;
 
-            // »İ­n­«·s¤ñ¹ïªº¾Ç¥Í¡]´«¼Ó¼h¡B§ï®e®t¡B­è¶×¤J¡^¡G¤ñ¸û¤[¡AÅã¥Ü¶i«×±ø
+            // éœ€è¦é‡æ–°æ¯”å°çš„å­¸ç”Ÿï¼ˆæ›æ¨“å±¤ã€æ”¹å®¹å·®ã€å‰›åŒ¯å…¥ï¼‰ï¼šæ¯”è¼ƒä¹…ï¼Œé¡¯ç¤ºé€²åº¦æ¢
             int todo = Students.Count(st => !st.ErrorsByFloor.ContainsKey(floor));
             int done = 0;
 
@@ -854,7 +854,7 @@ namespace RevitGradingTool
                     errors = errors.FindAll(e => ComparisonEngine.InGroup(e, group));
                 Students[i].Errors = errors;
 
-                // ¦¨ÁZ¥Î¿ïªº¼Ó¼h¡]©Î¼Ó¼h½d³ò¡^¡B¥ş³¡Ãş§Oªº¿ù»~­pºâ¡G¤À¶¥¬q§@·~¿ï¡uB1¡ãFL3¡v´N¥uµû³o´X¼h
+                // æˆç¸¾ç”¨é¸çš„æ¨“å±¤ï¼ˆæˆ–æ¨“å±¤ç¯„åœï¼‰ã€å…¨éƒ¨é¡åˆ¥çš„éŒ¯èª¤è¨ˆç®—ï¼šåˆ†éšæ®µä½œæ¥­é¸ã€ŒB1ï½FL3ã€å°±åªè©•é€™å¹¾å±¤
                 var score = Scheme.Score(ScoreErrorsOf(Students[i]), ScoredStandardCount());
                 studentListBox.Items.Add(new StudentRow(Students[i].Name, compareFailures.TryGetValue(Students[i], out var failMsg)
                     ? "\u6bd4\u5c0d\u5931\u6557\uff1a" + failMsg
@@ -867,7 +867,7 @@ namespace RevitGradingTool
                 ShowProgress($"\u6bd4\u5c0d\u5b8c\u6210\uff1a\u5171 {Students.Count} \u4f4d\u5b78\u751f\uff0c\u9ede\u9078\u67e5\u770b\u932f\u8aa4");
             }
 
-            // ¤Á´«¼Ó¼h©ÎÃş§O«á«O¯d­ì¥»¿ïªº¾Ç¥Í¡A¿ù»~¸Ô²Ó·|¦Û°Ê´«¦¨¿z¿ï«áªºµ²ªG
+            // åˆ‡æ›æ¨“å±¤æˆ–é¡åˆ¥å¾Œä¿ç•™åŸæœ¬é¸çš„å­¸ç”Ÿï¼ŒéŒ¯èª¤è©³ç´°æœƒè‡ªå‹•æ›æˆç¯©é¸å¾Œçš„çµæœ
             if (selected >= 0 && selected < studentListBox.Items.Count)
                 studentListBox.SelectedIndex = selected;
         }
@@ -891,14 +891,14 @@ namespace RevitGradingTool
             errorTextStarts.Clear();
             if (compareFailures.TryGetValue(SelectedStudent, out var failure))
                 errorDetailBox.AppendText("\u6bd4\u5c0d\u5931\u6557\uff1a" + failure + "\uff08\u9019\u4efd\u6a21\u578b\u53ef\u80fd\u6709\u554f\u984c\uff0c\u8acb\u6253\u958b\u78ba\u8a8d\uff1b\u5176\u4ed6\u5b78\u751f\u4e0d\u53d7\u5f71\u97ff\uff09\n\n");
-            // ¦³³]©w¤ñ¹ï½d³ò®É¡A¥ı»¡©ú±Æ°£¤F­ş¨Çºc¥ó
+            // æœ‰è¨­å®šæ¯”å°ç¯„åœæ™‚ï¼Œå…ˆèªªæ˜æ’é™¤äº†å“ªäº›æ§‹ä»¶
             if (ComparisonEngine.Scope != null && !ComparisonEngine.Scope.IsEmpty)
                 errorDetailBox.AppendText(ComparisonEngine.Scope.PanelNote(StandardSnapshot, SelectedStudent.Snapshot) + "\n");
-            // ´£¿ô¡]¤£¦©¤À¡^¡G¨Ò¦p¼Ó¼h¦WºÙ¥´¿ù¡Bªùµ¡¶}¦V¤£¦P¡]¸òµÛ¥ş³¡¼Ó¼hªº¤ñ¹ïµ²ªG¤@°_ºâ¡^
+            // æé†’ï¼ˆä¸æ‰£åˆ†ï¼‰ï¼šä¾‹å¦‚æ¨“å±¤åç¨±æ‰“éŒ¯ã€é–€çª—é–‹å‘ä¸åŒï¼ˆè·Ÿè‘—å…¨éƒ¨æ¨“å±¤çš„æ¯”å°çµæœä¸€èµ·ç®—ï¼‰
             AllErrorsOf(SelectedStudent);
             foreach (var note in SelectedStudent.Notices)
                 errorDetailBox.AppendText(note + "\n");
-            // ¥D­n°İÃD¡G¦P¼Ëªº¿ù¦X¦¨¤@¶µ¡A¥ı¦C«e 5 ¶µ¡]§¹¾ãªº¦b Excel ­Ó¤H³ø§i¡u°İÃDºK­n¡v¡^
+            // ä¸»è¦å•é¡Œï¼šåŒæ¨£çš„éŒ¯åˆæˆä¸€é …ï¼Œå…ˆåˆ—å‰ 5 é …ï¼ˆå®Œæ•´çš„åœ¨ Excel å€‹äººå ±å‘Šã€Œå•é¡Œæ‘˜è¦ã€ï¼‰
             if (hasErrors)
             {
                 var issues = IssueSummary.Build(SelectedStudent.Errors, Scheme);
@@ -922,14 +922,14 @@ namespace RevitGradingTool
                                                                     "[\u5c6c\u6027\u932f\u8aa4]";
                 string floor = string.IsNullOrEmpty(err.Level) ? "\u672a\u77e5" : err.Level;
                 errorTextStarts.Add(errorDetailBox.TextLength);
-                // ¤¸¥ó ID¡G¯Ê¤Ö¥u¦³¼Ğ·Ç¼Ò«¬ªº¡B¦h¾l¥u¦³¾Ç¥Í¼Ò«¬ªº¡F
-                // ¨âÃä³£¦³¹ïÀ³¤¸¥ó®É¤@«ß¦C¥X¨â­Ó ID¡]§Y¨Ï¬Û¦P¡^¡A¨Ã¼Ğ©ú¬O­ş¤@Ãä
+                // å…ƒä»¶ IDï¼šç¼ºå°‘åªæœ‰æ¨™æº–æ¨¡å‹çš„ã€å¤šé¤˜åªæœ‰å­¸ç”Ÿæ¨¡å‹çš„ï¼›
+                // å…©é‚Šéƒ½æœ‰å°æ‡‰å…ƒä»¶æ™‚ä¸€å¾‹åˆ—å‡ºå…©å€‹ IDï¼ˆå³ä½¿ç›¸åŒï¼‰ï¼Œä¸¦æ¨™æ˜æ˜¯å“ªä¸€é‚Š
                 string ids = err.Type == ErrorType.Missing ? $"\u6a19\u6e96 {err.StdElementId}" :
                              err.Type == ErrorType.Extra ? $"\u5b78\u751f {err.StuElementId}" :
                                                            $"\u6a19\u6e96 {err.StdElementId} \u2192 \u5b78\u751f {err.StuElementId}";
                 string minorTag = Scheme.IsMinor(err) ? "\u3000" + "\uff08\u4e9b\u5fae\u932f\u8aa4\uff0c\u6263\u5206\u8f03\u8f15\uff09" : "";
                 errorDetailBox.AppendText($"{i + 1}. {icon} {err.Category}\u3000\u6a13\u5c64\uff1a{floor}\u3000\u5143\u4ef6ID\uff1a{ids}{minorTag}\n");
-                // ¦R¼Ñ¦¡¤å®×¡]²Ä¤@¦æ¡^¡Ï¥¿¦¡»¡©ú
+                // åæ§½å¼æ–‡æ¡ˆï¼ˆç¬¬ä¸€è¡Œï¼‰ï¼‹æ­£å¼èªªæ˜
                 errorDetailBox.AppendText($"  \u300c{ErrorRoast.For(err)}\u300d\n");
                 errorDetailBox.AppendText($"  {err.Detail}\n\n");
             }
@@ -937,7 +937,7 @@ namespace RevitGradingTool
             MarkCurrentError();
         }
 
-        // ¦b¸Ô²Ó®Ø¤¤§â¥Ø«e¿ù»~¼Ğ¦¨¦Ç©³¨Ã±²¨ì¥i¨£¦ì¸m¡A¼ĞÃD¦CÅã¥Ü¡u¥Ø«e²Ä N ­Ó¡v
+        // åœ¨è©³ç´°æ¡†ä¸­æŠŠç›®å‰éŒ¯èª¤æ¨™æˆç°åº•ä¸¦æ²åˆ°å¯è¦‹ä½ç½®ï¼Œæ¨™é¡Œåˆ—é¡¯ç¤ºã€Œç›®å‰ç¬¬ N å€‹ã€
         private void MarkCurrentError()
         {
             if (SelectedStudent == null) return;
@@ -963,7 +963,7 @@ namespace RevitGradingTool
             }
         }
 
-        // ¨Ì´å¼Ğ¦ì¸m§ä¥XÂI¨ìªº¬O²Ä´X­Ó¿ù»~
+        // ä¾æ¸¸æ¨™ä½ç½®æ‰¾å‡ºé»åˆ°çš„æ˜¯ç¬¬å¹¾å€‹éŒ¯èª¤
         private bool SelectErrorAtCaret()
         {
             int pos = errorDetailBox.SelectionStart;

@@ -1,4 +1,4 @@
-using Autodesk.Revit.DB;
+ï»¿using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using System;
 using System.Collections.Generic;
@@ -9,26 +9,26 @@ namespace RevitGradingTool
     public class HighlightManager
     {
         private const double MM = 1.0 / 304.8;
-        // ©ñ¤j¿ù»~®Éªº­å­±®Ø¡]¥H¿ù»~¬°¤¤¤ß¡A¸òµÛÃèÀY¤è¦V±ÛÂà¡^
-        private const double FOCUS_SIDE = 4000 * MM;      // ¥ª¥k¦U 4m
-        private const double FOCUS_BACK = 4000 * MM;      // ¿ù»~«á¤è¡]«Ø¿v¤º°¼¡^4m
-        private const double FOCUS_FRONT = 1000 * MM;     // ¿ù»~«e¤è¡]ÃèÀY¨º°¼¡^¥u¯d 1m¡AÁ×§K¥~Àğ¾×¦í
-        private const double FOCUS_BELOW = 2500 * MM;     // ¿ù»~¤U¤è 2.5m
-        private const double CAMERA_PITCH_DEG = 35;       // ÃèÀY©¹¤U­Áµøªº¨¤«×
-        // ¤j«¬ºc¥ó¡]Â¶«Î³»¤@°éªº³y«¬Àğ¡B¼Ó±è¡B¼ÓªO¡K¡^¡G­å­±®Ø¤ô¥­¤è¦V©ñ¤j¨ì¾ã­Óºc¥ó³£¬İ±o¨ì
-        // ¡]¤W¤Uºû«ù­ì¥»ªº¤Áªk¡G¤W¤è¤Á±¼¤~¬İ±o¨ìºc¥ó¡A¬W¤l©ñ¤j¨ì¾ã®Ú·|³Q¤W¼h¼ÓªO»\¦í¡^
-        private const double FOCUS_MARGIN = 500 * MM;       // ºc¥ó¥~³ò¦h¯d 0.5m
-        private const double FOCUS_FRONT_MARGIN = 100 * MM; // ÃèÀY¨º°¼¥u¦h¯d 0.1m¡AÁ×§K§â¥~Àğ¥]¶i¨Ó¾×¦í
-        private const double FOCUS_MAX_HALF = 30000 * MM;   // ³Ì¦h©ñ¤j¨ì¿ù»~¥|©P 30m
+        // æ”¾å¤§éŒ¯èª¤æ™‚çš„å‰–é¢æ¡†ï¼ˆä»¥éŒ¯èª¤ç‚ºä¸­å¿ƒï¼Œè·Ÿè‘—é¡é ­æ–¹å‘æ—‹è½‰ï¼‰
+        private const double FOCUS_SIDE = 4000 * MM;      // å·¦å³å„ 4m
+        private const double FOCUS_BACK = 4000 * MM;      // éŒ¯èª¤å¾Œæ–¹ï¼ˆå»ºç¯‰å…§å´ï¼‰4m
+        private const double FOCUS_FRONT = 1000 * MM;     // éŒ¯èª¤å‰æ–¹ï¼ˆé¡é ­é‚£å´ï¼‰åªç•™ 1mï¼Œé¿å…å¤–ç‰†æ“‹ä½
+        private const double FOCUS_BELOW = 2500 * MM;     // éŒ¯èª¤ä¸‹æ–¹ 2.5m
+        private const double CAMERA_PITCH_DEG = 35;       // é¡é ­å¾€ä¸‹ä¿¯è¦–çš„è§’åº¦
+        // å¤§å‹æ§‹ä»¶ï¼ˆç¹å±‹é ‚ä¸€åœˆçš„é€ å‹ç‰†ã€æ¨“æ¢¯ã€æ¨“æ¿â€¦ï¼‰ï¼šå‰–é¢æ¡†æ°´å¹³æ–¹å‘æ”¾å¤§åˆ°æ•´å€‹æ§‹ä»¶éƒ½çœ‹å¾—åˆ°
+        // ï¼ˆä¸Šä¸‹ç¶­æŒåŸæœ¬çš„åˆ‡æ³•ï¼šä¸Šæ–¹åˆ‡æ‰æ‰çœ‹å¾—åˆ°æ§‹ä»¶ï¼ŒæŸ±å­æ”¾å¤§åˆ°æ•´æ ¹æœƒè¢«ä¸Šå±¤æ¨“æ¿è“‹ä½ï¼‰
+        private const double FOCUS_MARGIN = 500 * MM;       // æ§‹ä»¶å¤–åœå¤šç•™ 0.5m
+        private const double FOCUS_FRONT_MARGIN = 100 * MM; // é¡é ­é‚£å´åªå¤šç•™ 0.1mï¼Œé¿å…æŠŠå¤–ç‰†åŒ…é€²ä¾†æ“‹ä½
+        private const double FOCUS_MAX_HALF = 30000 * MM;   // æœ€å¤šæ”¾å¤§åˆ°éŒ¯èª¤å››å‘¨ 30m
 
         private readonly Document _doc;
-        private readonly View _view;   // ¼Ğ¦â©Ò¦bªºµø¹Ï¡]3D µø¹Ï¡^
+        private readonly View _view;   // æ¨™è‰²æ‰€åœ¨çš„è¦–åœ–ï¼ˆ3D è¦–åœ–ï¼‰
         private readonly List<ElementId> _highlightedIds = new List<ElementId>();
         private readonly List<ElementId> _markerIds = new List<ElementId>();
-        // ¨C­Ó¿ù»~¦b³o­Ó¼Ò«¬¤¤¹ïÀ³ªº¤¸¥ó¡]¼Ğ¦âªººc¥ó©Î¼Ğ°O¤è¶ô¡^¡A©ñ¤j®É¥Î¨Ó¿ï¨ú
+        // æ¯å€‹éŒ¯èª¤åœ¨é€™å€‹æ¨¡å‹ä¸­å°æ‡‰çš„å…ƒä»¶ï¼ˆæ¨™è‰²çš„æ§‹ä»¶æˆ–æ¨™è¨˜æ–¹å¡Šï¼‰ï¼Œæ”¾å¤§æ™‚ç”¨ä¾†é¸å–
         private readonly Dictionary<CompareError, ElementId> _errorElements = new Dictionary<CompareError, ElementId>();
 
-        // ­ì¥»ªº­å­±®Ø»Pµø¨¤¡A²M°£®ÉÁÙ­ì
+        // åŸæœ¬çš„å‰–é¢æ¡†èˆ‡è¦–è§’ï¼Œæ¸…é™¤æ™‚é‚„åŸ
         private bool _sectionBoxSaved;
         private bool _origSectionBoxActive;
         private BoundingBoxXYZ _origSectionBox;
@@ -40,21 +40,21 @@ namespace RevitGradingTool
             _view = view ?? doc.ActiveView;
         }
 
-        // ¼Ğ¦âÃC¦â¡G¬õ¡×¯Ê¤Ö¡Bºñ¡×¦h¾l¡B¶À¡×¦ì¸m°¾²¾ / ±ÛÂà¿ù»~¡Bµµ¡×Äİ©Ê¿ù»~
-        // ¡]¤£¥ÎÂÅ¦â¡GRevit ¿ï¨úºc¥ó®É·|Åã¥Ü¦¨ÂÅ¦â¡A©ñ¤j¨ì¬Y­Ó¿ù»~®É·|¿ï¨ú¥¦¡A¥ÎÂÅ¦â·|¤À¤£²M¡^
-        // ¡]ºc¥ó¥»¨­¤£³z©ú¡F¥u¦b¥t¤@­Ó¼Ò«¬¦³ªººc¥ó¡A©ñ¦P§Îª¬ªº¥b³z©ú¼Ğ°O¡^
+        // æ¨™è‰²é¡è‰²ï¼šç´…ï¼ç¼ºå°‘ã€ç¶ ï¼å¤šé¤˜ã€é»ƒï¼ä½ç½®åç§» / æ—‹è½‰éŒ¯èª¤ã€ç´«ï¼å±¬æ€§éŒ¯èª¤
+        // ï¼ˆä¸ç”¨è—è‰²ï¼šRevit é¸å–æ§‹ä»¶æ™‚æœƒé¡¯ç¤ºæˆè—è‰²ï¼Œæ”¾å¤§åˆ°æŸå€‹éŒ¯èª¤æ™‚æœƒé¸å–å®ƒï¼Œç”¨è—è‰²æœƒåˆ†ä¸æ¸…ï¼‰
+        // ï¼ˆæ§‹ä»¶æœ¬èº«ä¸é€æ˜ï¼›åªåœ¨å¦ä¸€å€‹æ¨¡å‹æœ‰çš„æ§‹ä»¶ï¼Œæ”¾åŒå½¢ç‹€çš„åŠé€æ˜æ¨™è¨˜ï¼‰
         private static readonly Color MissingColor = new Color(255, 0, 0);
         private static readonly Color ExtraColor = new Color(0, 176, 80);
         private static readonly Color MoveColor = new Color(255, 255, 0);
         private static readonly Color AttrColor = new Color(160, 32, 240);
-        private const int MARKER_TRANSPARENCY = 70;   // ¦P§Îª¬¼Ğ°Oªº³z©ú«×¡]0¡×¤£³z©ú¡B100¡×¥ş³z©ú¡^
+        private const int MARKER_TRANSPARENCY = 70;   // åŒå½¢ç‹€æ¨™è¨˜çš„é€æ˜åº¦ï¼ˆ0ï¼ä¸é€æ˜ã€100ï¼å…¨é€æ˜ï¼‰
 
         public Document Doc => _doc;
 
-        // ¥t¤@­Ó¼Ò«¬¡]¼Ğ·Ç¼Ò«¬ªº¥t¤@­Ó¬O¾Ç¥Í¼Ò«¬¡A¤Ï¤§¥çµM¡^¡G¯Ê¤Ö©Î¦h¾lªººc¥ó±q³o¸ÌÅª¨ú¹ê»Ú§Îª¬
+        // å¦ä¸€å€‹æ¨¡å‹ï¼ˆæ¨™æº–æ¨¡å‹çš„å¦ä¸€å€‹æ˜¯å­¸ç”Ÿæ¨¡å‹ï¼Œåä¹‹äº¦ç„¶ï¼‰ï¼šç¼ºå°‘æˆ–å¤šé¤˜çš„æ§‹ä»¶å¾é€™è£¡è®€å–å¯¦éš›å½¢ç‹€
         public Document OtherDoc { get; set; }
 
-        // ¦X¨Öªº¿ù»~¡]¨Ò¦p¤@°_³Q²¾°ÊªºÀğ©Mªù¡^¡G²Õ¸Ì¨C­Óºc¥ó³£­n¼Ğ¦â
+        // åˆä½µçš„éŒ¯èª¤ï¼ˆä¾‹å¦‚ä¸€èµ·è¢«ç§»å‹•çš„ç‰†å’Œé–€ï¼‰ï¼šçµ„è£¡æ¯å€‹æ§‹ä»¶éƒ½è¦æ¨™è‰²
         private static IEnumerable<CompareError> WithRelated(List<CompareError> errors)
         {
             foreach (var err in errors)
@@ -66,7 +66,7 @@ namespace RevitGradingTool
         }
 
 
-        // §ä¹w³]ªº {3D} µø¹Ï¡A¨S¦³ªº¸Ü«Ø¥ß¤@­Ó
+        // æ‰¾é è¨­çš„ {3D} è¦–åœ–ï¼Œæ²’æœ‰çš„è©±å»ºç«‹ä¸€å€‹
         public static View3D Get3DView(Document doc)
         {
             var views = new FilteredElementCollector(doc).OfClass(typeof(View3D)).Cast<View3D>()
@@ -122,8 +122,8 @@ namespace RevitGradingTool
             _errorElements.Clear();
         }
 
-        // ¥u¨ú®øÃC¦â»P¼Ğ°O¡A¤£°Ê­å­±®Ø©Mµø¨¤¡G­«·s¼Ğ¦â¡B¡u¨Ã±ÆÀËµø¡]¤£¼Ğ¦â¡^¡v®Éµe­±ºû«ù¦b­ì¥»ªº¦ì¸m
-        // ¡]­n³s­å­±®Ø¡Bµø¨¤¤@°_ÁÙ­ì½Ğ¥Î ClearAll¡^
+        // åªå–æ¶ˆé¡è‰²èˆ‡æ¨™è¨˜ï¼Œä¸å‹•å‰–é¢æ¡†å’Œè¦–è§’ï¼šé‡æ–°æ¨™è‰²ã€ã€Œä¸¦æ’æª¢è¦–ï¼ˆä¸æ¨™è‰²ï¼‰ã€æ™‚ç•«é¢ç¶­æŒåœ¨åŸæœ¬çš„ä½ç½®
+        // ï¼ˆè¦é€£å‰–é¢æ¡†ã€è¦–è§’ä¸€èµ·é‚„åŸè«‹ç”¨ ClearAllï¼‰
         public void ClearColorsOnly()
         {
             using (var tx = new Transaction(_doc, "\u53d6\u6d88\u6a19\u8272"))
@@ -150,7 +150,7 @@ namespace RevitGradingTool
             _errorElements.Clear();
         }
 
-        // ¼Ğ·Ç¼Ò«¬¼Ğ¦â¡]¥Î¼Ğ·Ç®y¼Ğ¡^
+        // æ¨™æº–æ¨¡å‹æ¨™è‰²ï¼ˆç”¨æ¨™æº–åº§æ¨™ï¼‰
         public void Highlight(List<CompareError> errors, ModelSnapshot standard)
         {
             ClearColorsOnly();
@@ -160,7 +160,7 @@ namespace RevitGradingTool
                 tx.Start();
                 foreach (var err in WithRelated(errors))
                 {
-                    if (err.CategoryKey == LevelCheck.CategoryKey) continue;   // ¼Ó¼h°ªµ{¿ù»~¨S¦³ºc¥ó¥i¥H¼Ğ¦â
+                    if (err.CategoryKey == LevelCheck.CategoryKey) continue;   // æ¨“å±¤é«˜ç¨‹éŒ¯èª¤æ²’æœ‰æ§‹ä»¶å¯ä»¥æ¨™è‰²
                     XYZ position = new XYZ(err.X * MM, err.Y * MM, err.Z * MM);
                     if (err.Type == ErrorType.Extra)
                         AddMarker(err, position, "\u2b06 \u591a\u9918\u69cb\u4ef6", ExtraColor, err.StuElementId,
@@ -172,7 +172,7 @@ namespace RevitGradingTool
             }
         }
 
-        // ¾Ç¥Í¼Ò«¬¼Ğ¦â¡]¥Î¾Ç¥Í¼Ò«¬ªº­ì©l®y¼Ğ¡AÁ×§K¾ã´É°¾²¾®É¼Ğ¿ù¦ì¸m¡^
+        // å­¸ç”Ÿæ¨¡å‹æ¨™è‰²ï¼ˆç”¨å­¸ç”Ÿæ¨¡å‹çš„åŸå§‹åº§æ¨™ï¼Œé¿å…æ•´æ£Ÿåç§»æ™‚æ¨™éŒ¯ä½ç½®ï¼‰
         public void HighlightStudent(List<CompareError> errors)
         {
             ClearColorsOnly();
@@ -182,7 +182,7 @@ namespace RevitGradingTool
                 tx.Start();
                 foreach (var err in WithRelated(errors))
                 {
-                    if (err.CategoryKey == LevelCheck.CategoryKey) continue;   // ¼Ó¼h°ªµ{¿ù»~¨S¦³ºc¥ó¥i¥H¼Ğ¦â
+                    if (err.CategoryKey == LevelCheck.CategoryKey) continue;   // æ¨“å±¤é«˜ç¨‹éŒ¯èª¤æ²’æœ‰æ§‹ä»¶å¯ä»¥æ¨™è‰²
                     XYZ position = new XYZ(err.RawStudentX * MM, err.RawStudentY * MM, err.RawStudentZ * MM);
                     if (err.Type == ErrorType.Missing)
                         AddMarker(err, position, "\u2b07 \u6b64\u8655\u7f3a\u5c11\u69cb\u4ef6", MissingColor, err.StdElementId,
@@ -194,7 +194,7 @@ namespace RevitGradingTool
             }
         }
 
-        // ­å­±®Ø³»³¡­n¤Á¦b¿ù»~¤W¤è¦h¤Ö¡G±ç³Q¤W¤è¼ÓªO»\¦í¡A­n¤Á±o«Ü§C¡F¼ÓªO¥»¨­Á¡
+        // å‰–é¢æ¡†é ‚éƒ¨è¦åˆ‡åœ¨éŒ¯èª¤ä¸Šæ–¹å¤šå°‘ï¼šæ¢è¢«ä¸Šæ–¹æ¨“æ¿è“‹ä½ï¼Œè¦åˆ‡å¾—å¾ˆä½ï¼›æ¨“æ¿æœ¬èº«è–„
         private static double TopCut(string category)
         {
             if (category == "\u7d50\u69cb\u69cb\u67b6") return 150 * MM;
@@ -202,28 +202,28 @@ namespace RevitGradingTool
             return 1000 * MM;
         }
 
-        // ©ñ¤j¨ì¬Y­Ó¿ù»~¡G
-        // 1. ÃèÀY±q«Ø¿v¥~°¼¡B©¹¤U­Áµø 35¢X ¹ï·Ç¿ù»~¡A¿ù»~¦ì©óµe­±¥¿¤¤¥¡
-        // 2. ­å­±®Ø¸òµÛÃèÀY¤è¦V±ÛÂà¡AÃèÀY¨º¤@°¼©M¿ù»~¤W¤è¤Á±o«Üªñ¡A¥~Àğ¡B¤W¼h¼ÓªO¤£·|¾×¦í
-        // 3. µøµ¡©ñ¤j¨ì­å­±®Ø½d³ò¡A¨Ã¿ï¨ú¸Óºc¥ó
+        // æ”¾å¤§åˆ°æŸå€‹éŒ¯èª¤ï¼š
+        // 1. é¡é ­å¾å»ºç¯‰å¤–å´ã€å¾€ä¸‹ä¿¯è¦– 35Â° å°æº–éŒ¯èª¤ï¼ŒéŒ¯èª¤ä½æ–¼ç•«é¢æ­£ä¸­å¤®
+        // 2. å‰–é¢æ¡†è·Ÿè‘—é¡é ­æ–¹å‘æ—‹è½‰ï¼Œé¡é ­é‚£ä¸€å´å’ŒéŒ¯èª¤ä¸Šæ–¹åˆ‡å¾—å¾ˆè¿‘ï¼Œå¤–ç‰†ã€ä¸Šå±¤æ¨“æ¿ä¸æœƒæ“‹ä½
+        // 3. è¦–çª—æ”¾å¤§åˆ°å‰–é¢æ¡†ç¯„åœï¼Œä¸¦é¸å–è©²æ§‹ä»¶
         public void FocusOn(CompareError err, XYZ centerMm, XYZ buildingCenterMm, bool select)
         {
             var v3 = _view as View3D;
             XYZ c = new XYZ(centerMm.X * MM, centerMm.Y * MM, centerMm.Z * MM);
 
-            // ¡u©¹¥~¡v¤è¦V¡G±q«Ø¿v¤¤¤ß«ü¦V¿ù»~¡]¤ô¥­¡^¡AÃèÀY©ñ¦b³o¤@°¼©¹¤º¬İ
+            // ã€Œå¾€å¤–ã€æ–¹å‘ï¼šå¾å»ºç¯‰ä¸­å¿ƒæŒ‡å‘éŒ¯èª¤ï¼ˆæ°´å¹³ï¼‰ï¼Œé¡é ­æ”¾åœ¨é€™ä¸€å´å¾€å…§çœ‹
             XYZ outward = new XYZ(c.X - buildingCenterMm.X * MM, c.Y - buildingCenterMm.Y * MM, 0);
             outward = outward.GetLength() < 1e-6 ? new XYZ(1, -1, 0).Normalize() : outward.Normalize();
-            XYZ right = new XYZ(outward.Y, -outward.X, 0);   // right x outward = Z¡]¥k¤â®y¼Ğ¡^
+            XYZ right = new XYZ(outward.Y, -outward.X, 0);   // right x outward = Zï¼ˆå³æ‰‹åº§æ¨™ï¼‰
             double top = TopCut(err.Category);
 
-            // ­å­±®Ø½d³ò¡]¥H¿ù»~¬°­ìÂI¡GX¡×©¹¥k¡BY¡×©¹¥~¡]ÃèÀY¨º°¼¡^¡BZ¡×©¹¤W¡^
+            // å‰–é¢æ¡†ç¯„åœï¼ˆä»¥éŒ¯èª¤ç‚ºåŸé»ï¼šXï¼å¾€å³ã€Yï¼å¾€å¤–ï¼ˆé¡é ­é‚£å´ï¼‰ã€Zï¼å¾€ä¸Šï¼‰
             double boxMinX = -FOCUS_SIDE, boxMaxX = FOCUS_SIDE;
             double boxMinY = -FOCUS_BACK, boxMaxY = FOCUS_FRONT;
-            double boxMinZ = -FOCUS_BELOW, boxMaxZ = top;   // ¤W¤U¤£©ñ¤j
+            double boxMinZ = -FOCUS_BELOW, boxMaxZ = top;   // ä¸Šä¸‹ä¸æ”¾å¤§
 
-            // ¤j«¬ºc¥ó¡G¿ù»~ªº®y¼Ğ¬Oºc¥ó¥~®Øªº¤¤¤ß¡A¥i¯à®Ú¥»¤£¦bºc¥ó¤W¡]¨Ò¦pÂ¶«Î³»¤@°éªº³y«¬Àğ¡A¤¤¤ß¬O«Î³»¤¤¶¡ªºªÅ¦a¡^¡A
-            // ©Îºc¥ó¤ñ¹w³]½d³ò¤j¡B¾aÃèÀY¨º°¼³Q¤Á±¼¡C§â­å­±®Ø¤ô¥­¤è¦V©ñ¤j¨ì¾ã­Óºc¥ó³£¦b¸Ì­±
+            // å¤§å‹æ§‹ä»¶ï¼šéŒ¯èª¤çš„åº§æ¨™æ˜¯æ§‹ä»¶å¤–æ¡†çš„ä¸­å¿ƒï¼Œå¯èƒ½æ ¹æœ¬ä¸åœ¨æ§‹ä»¶ä¸Šï¼ˆä¾‹å¦‚ç¹å±‹é ‚ä¸€åœˆçš„é€ å‹ç‰†ï¼Œä¸­å¿ƒæ˜¯å±‹é ‚ä¸­é–“çš„ç©ºåœ°ï¼‰ï¼Œ
+            // æˆ–æ§‹ä»¶æ¯”é è¨­ç¯„åœå¤§ã€é é¡é ­é‚£å´è¢«åˆ‡æ‰ã€‚æŠŠå‰–é¢æ¡†æ°´å¹³æ–¹å‘æ”¾å¤§åˆ°æ•´å€‹æ§‹ä»¶éƒ½åœ¨è£¡é¢
             BoundingBoxXYZ ext = FocusExtent(err);
             if (ext != null)
             {
@@ -284,7 +284,7 @@ namespace RevitGradingTool
             var uiView = uiDoc.GetOpenUIViews().FirstOrDefault(u => u.ViewId == _view.Id);
             if (uiView != null)
             {
-                // ¥H¿ù»~¬°¤¤¤ß¡B©ñ¤j¨ì­å­±®Ø¤j¤p¡]¥|©P¯d¤@ÂIÃä¡^
+                // ä»¥éŒ¯èª¤ç‚ºä¸­å¿ƒã€æ”¾å¤§åˆ°å‰–é¢æ¡†å¤§å°ï¼ˆå››å‘¨ç•™ä¸€é»é‚Šï¼‰
                 double r = Math.Max(Math.Max(-boxMinX, boxMaxX), Math.Max(-boxMinY, boxMaxY)) * 1.1;
                 uiView.ZoomAndCenterRectangle(c - new XYZ(r, r, r), c + new XYZ(r, r, r));
             }
@@ -293,8 +293,8 @@ namespace RevitGradingTool
                 uiDoc.Selection.SetElementIds(new List<ElementId> { id });
         }
 
-        // ©ñ¤j®É­n¾ã­Ó®Ø¶i¨Óªº½d³ò¡G³o­Ó¿ù»~¦b³o­Ó¼Ò«¬¸Ìªººc¥ó¡]¼Ğ¦âªººc¥ó©Î¥b³z©ú¼Ğ°O¡^ªº¥~®Ø¡C
-        // ±ç¡BÀğ³oºØ½uª¬ºc¥ó¡]¦³©w¦ì½u¡^¤¤¤ß´N¦bºc¥ó¤W¡Aºû«ù­ì¥»ªº½d³ò¡A¦^¶Ç null
+        // æ”¾å¤§æ™‚è¦æ•´å€‹æ¡†é€²ä¾†çš„ç¯„åœï¼šé€™å€‹éŒ¯èª¤åœ¨é€™å€‹æ¨¡å‹è£¡çš„æ§‹ä»¶ï¼ˆæ¨™è‰²çš„æ§‹ä»¶æˆ–åŠé€æ˜æ¨™è¨˜ï¼‰çš„å¤–æ¡†ã€‚
+        // æ¢ã€ç‰†é€™ç¨®ç·šç‹€æ§‹ä»¶ï¼ˆæœ‰å®šä½ç·šï¼‰ä¸­å¿ƒå°±åœ¨æ§‹ä»¶ä¸Šï¼Œç¶­æŒåŸæœ¬çš„ç¯„åœï¼Œå›å‚³ null
         private BoundingBoxXYZ FocusExtent(CompareError err)
         {
             ElementId id;
@@ -302,7 +302,7 @@ namespace RevitGradingTool
             Element el = _doc.GetElement(id);
             if (el == null) return null;
 
-            // ¼Ğ°O¬O·Ó¥t¤@­Ó¼Ò«¬ªººc¥ó°µªº¡G¥Î¨º­Óºc¥ó§PÂ_¬O¤£¬O½uª¬ºc¥ó
+            // æ¨™è¨˜æ˜¯ç…§å¦ä¸€å€‹æ¨¡å‹çš„æ§‹ä»¶åšçš„ï¼šç”¨é‚£å€‹æ§‹ä»¶åˆ¤æ–·æ˜¯ä¸æ˜¯ç·šç‹€æ§‹ä»¶
             Element src = el;
             if (_markerIds.Contains(id))
             {
@@ -325,11 +325,11 @@ namespace RevitGradingTool
             }
         }
 
-        // ºc¥ó¥u¦b¥t¤@­Ó¼Ò«¬¸Ì¦³¡]¾Ç¥Í¯Ê¤Öªº¡B¾Ç¥Í¦hµeªº¡^¡G¦b³o­Ó¼Ò«¬©ñ¤@­Ó¡uªø±o¸ò¨º­Óºc¥ó¤@¼Ë¡vªº¥b³z©ú¼Ğ°O¡C
-        //   1. ±q¥t¤@­Ó¼Ò«¬Åª¥X¨º­Óºc¥óªº¹êÅé¡A¥­²¾¨ì³o­Ó¼Ò«¬¹ïÀ³ªº¦ì¸m¡]shiftMm¡G¨â­Ó¼Ò«¬¤§¶¡ªº°¾²¾¡^
-        //   2. Åª¤£¨ì©Î Revit ¤£±µ¨ü¨º­Ó§Îª¬¡G¥Î¨º­Óºc¥óªº¥~®Ø¡]ªø¼e°ª¬Û¦Pªº¤è¶ô¡^
-        //   3. §ä¤£¨ì¨º­Óºc¥ó¡G¥Î 800mm ªº¤è¶ô
-        // 3D µø¹Ï¤£¯à©ñ¤å¦rµù°O¡F¥­­±¹Ï«h©ñ¤å¦r
+        // æ§‹ä»¶åªåœ¨å¦ä¸€å€‹æ¨¡å‹è£¡æœ‰ï¼ˆå­¸ç”Ÿç¼ºå°‘çš„ã€å­¸ç”Ÿå¤šç•«çš„ï¼‰ï¼šåœ¨é€™å€‹æ¨¡å‹æ”¾ä¸€å€‹ã€Œé•·å¾—è·Ÿé‚£å€‹æ§‹ä»¶ä¸€æ¨£ã€çš„åŠé€æ˜æ¨™è¨˜ã€‚
+        //   1. å¾å¦ä¸€å€‹æ¨¡å‹è®€å‡ºé‚£å€‹æ§‹ä»¶çš„å¯¦é«”ï¼Œå¹³ç§»åˆ°é€™å€‹æ¨¡å‹å°æ‡‰çš„ä½ç½®ï¼ˆshiftMmï¼šå…©å€‹æ¨¡å‹ä¹‹é–“çš„åç§»ï¼‰
+        //   2. è®€ä¸åˆ°æˆ– Revit ä¸æ¥å—é‚£å€‹å½¢ç‹€ï¼šç”¨é‚£å€‹æ§‹ä»¶çš„å¤–æ¡†ï¼ˆé•·å¯¬é«˜ç›¸åŒçš„æ–¹å¡Šï¼‰
+        //   3. æ‰¾ä¸åˆ°é‚£å€‹æ§‹ä»¶ï¼šç”¨ 800mm çš„æ–¹å¡Š
+        // 3D è¦–åœ–ä¸èƒ½æ”¾æ–‡å­—è¨»è¨˜ï¼›å¹³é¢åœ–å‰‡æ”¾æ–‡å­—
         private void AddMarker(CompareError err, XYZ position, string label, Color color, long sourceId, XYZ shiftMm)
         {
             ElementId id;
@@ -366,7 +366,7 @@ namespace RevitGradingTool
 
                 ds.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)?.Set(label);
                 id = ds.Id;
-                // ¼Ğ°O¬O¡u³o¸ÌÀ³¸Ó¦³ / ¦h¤F¤@­Ó¡vªº´£¥Ü¡A­n¤ñ¹êÅé²H«Ü¦h¤~¤À±o¥X¨Ó¡G¶ñ¦â 70% ³z©ú¡AÃä½uºû«ù­ì¦â
+                // æ¨™è¨˜æ˜¯ã€Œé€™è£¡æ‡‰è©²æœ‰ / å¤šäº†ä¸€å€‹ã€çš„æç¤ºï¼Œè¦æ¯”å¯¦é«”æ·¡å¾ˆå¤šæ‰åˆ†å¾—å‡ºä¾†ï¼šå¡«è‰² 70% é€æ˜ï¼Œé‚Šç·šç¶­æŒåŸè‰²
                 _view.SetElementOverrides(id, ColorOverride(color, MARKER_TRANSPARENCY));
             }
             else
@@ -384,7 +384,7 @@ namespace RevitGradingTool
             HighlightEvent.Log($"  [{_doc.Title}] \u653e\u6a19\u8a18\uff08{how}\uff09{err.Type} {err.Category} {err.FamilyType} \u2192 \u5143\u4ef6 {id}");
         }
 
-        // «Ø¥ß¼Ğ°O¥Îªº DirectShape¡FRevit ¤£±µ¨ü³o­Ó§Îª¬®É¦^¶Ç null¡]¤£¯d¤UªÅªº¤¸¥ó¡^
+        // å»ºç«‹æ¨™è¨˜ç”¨çš„ DirectShapeï¼›Revit ä¸æ¥å—é€™å€‹å½¢ç‹€æ™‚å›å‚³ nullï¼ˆä¸ç•™ä¸‹ç©ºçš„å…ƒä»¶ï¼‰
         private DirectShape TryCreateShape(IList<GeometryObject> shape)
         {
             DirectShape ds = null;
@@ -401,7 +401,7 @@ namespace RevitGradingTool
             }
         }
 
-        // ºc¥óªº©Ò¦³¹êÅé¡]±Ú¸sªº´X¦ó¥]¦b GeometryInstance ¸Ì¡A¤@¼h¼h®i¶}¡A¨ú±o¼Ò«¬®y¼Ğªº¹êÅé¡^
+        // æ§‹ä»¶çš„æ‰€æœ‰å¯¦é«”ï¼ˆæ—ç¾¤çš„å¹¾ä½•åŒ…åœ¨ GeometryInstance è£¡ï¼Œä¸€å±¤å±¤å±•é–‹ï¼Œå–å¾—æ¨¡å‹åº§æ¨™çš„å¯¦é«”ï¼‰
         private static List<Solid> CollectSolids(Element el)
         {
             var result = new List<Solid>();
@@ -424,7 +424,7 @@ namespace RevitGradingTool
             }
         }
 
-        // ¨â­Ó¨¤ÂI¤§¶¡ªº¤è¶ô¹êÅé¡]¤ÓÁ¡ªº¤è¦V¦Ü¤Ö 10mm¡^
+        // å…©å€‹è§’é»ä¹‹é–“çš„æ–¹å¡Šå¯¦é«”ï¼ˆå¤ªè–„çš„æ–¹å‘è‡³å°‘ 10mmï¼‰
         private static Solid BoxSolid(XYZ a, XYZ b)
         {
             double minLen = 10 * MM;
@@ -446,7 +446,7 @@ namespace RevitGradingTool
 
         private void ApplyColor(CompareError err, XYZ position, long elementId)
         {
-            // Àu¥ı¥Î¤ñ¹ï®É°O¤Uªº¤¸¥ó Id¡F§ä¤£¨ì®É¤~¥Î®y¼Ğ§ä³Ìªñªººc¥ó
+            // å„ªå…ˆç”¨æ¯”å°æ™‚è¨˜ä¸‹çš„å…ƒä»¶ Idï¼›æ‰¾ä¸åˆ°æ™‚æ‰ç”¨åº§æ¨™æ‰¾æœ€è¿‘çš„æ§‹ä»¶
             Element bestEl = elementId != 0 ? _doc.GetElement(new ElementId(elementId)) : null;
             if (bestEl == null || bestEl.Category?.Name != err.Category)
                 bestEl = FindByPosition(err, position);
@@ -466,7 +466,7 @@ namespace RevitGradingTool
             HighlightEvent.Log($"  [{_doc.Title}] \u6a19\u8272 {err.Type} {err.Category} {err.FamilyType} \u2192 \u5143\u4ef6 {bestEl.Id}");
         }
 
-        // ¼Ğ¦â³]©w¡Gªí­±©M¡u¤Á­±¡v³£¤W¦â¡]³Q­å­±®Ø¤Á¨ìªººc¥ó¡A±q¤Á­±¬İ¤]­n¦³ÃC¦â¡^¡A½u±ø¤]¦P¦â
+        // æ¨™è‰²è¨­å®šï¼šè¡¨é¢å’Œã€Œåˆ‡é¢ã€éƒ½ä¸Šè‰²ï¼ˆè¢«å‰–é¢æ¡†åˆ‡åˆ°çš„æ§‹ä»¶ï¼Œå¾åˆ‡é¢çœ‹ä¹Ÿè¦æœ‰é¡è‰²ï¼‰ï¼Œç·šæ¢ä¹ŸåŒè‰²
         private OverrideGraphicSettings ColorOverride(Color color, int transparency)
         {
             var ovr = new OverrideGraphicSettings();

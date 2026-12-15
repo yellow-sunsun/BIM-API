@@ -3,9 +3,11 @@
   Revit 啟動時載入 BIM 批改系統，並在功能區建立「BIM 批改」分頁。
   使用方式：
     1. 在 Visual Studio 建置專案（Debug）
-    2. 雙擊專案根目錄的「安裝到Revit2024.bat」（會自動填好 DLL 路徑、裝到目前使用者的 Revit 2024）
-       或手動把這個檔案複製到 C:\ProgramData\Autodesk\Revit\Addins\2024\
-    3. 重新開啟 Revit 2024
+    2. 雙擊專案根目錄的「安裝到Revit2024.bat」或「安裝到Revit2026.bat」
+       （會自動填好 DLL 路徑、裝到目前使用者的 Revit 2024／2026）
+       或手動把這個檔案複製到 C:\ProgramData\Autodesk\Revit\Addins\<年份>\
+       Revit 2024 用 bin\Debug\RevitGradingTool.dll，Revit 2026 用 bin\Debug\net8.0-windows\RevitGradingTool.dll
+    3. 重新開啟 Revit
   Assembly 要填這台電腦上 RevitGradingTool.dll 的實際路徑；換電腦時記得修改。
   開發期間如果還用 Add-In Manager 測試，請先不要放這個檔案，避免同一個 DLL 載入兩次。
 -->

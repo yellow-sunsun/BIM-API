@@ -1,4 +1,4 @@
-using Autodesk.Revit.Attributes;
+ï»¿using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Architecture;
 using Autodesk.Revit.UI;
@@ -35,17 +35,17 @@ namespace RevitGradingTool
             return Result.Succeeded;
         }
 
-        // Åª¨ú¼Ò«¬¤¤©Ò¦³¡u¹êÅéºc¥ó¡v¡]±Æ°£µù¸Ñ¡B¯ó¹Ï½u¡B§÷®Æ¡B¼Ó¼h¡B¬Û¾÷µ¥¡^
-        // ¡¹ §ï¤F³o¸ÌÅª¨úªº¤º®e®É¡A°O±o§ï SnapshotCache.ParserVersion¡AÂÂªº§Ö·Ó§Ö¨ú¤~·|­«·sÂà´«
+        // è®€å–æ¨¡å‹ä¸­æ‰€æœ‰ã€Œå¯¦é«”æ§‹ä»¶ã€ï¼ˆæ’é™¤è¨»è§£ã€è‰åœ–ç·šã€ææ–™ã€æ¨“å±¤ã€ç›¸æ©Ÿç­‰ï¼‰
+        // â˜… æ”¹äº†é€™è£¡è®€å–çš„å…§å®¹æ™‚ï¼Œè¨˜å¾—æ”¹ SnapshotCache.ParserVersionï¼ŒèˆŠçš„å¿«ç…§å¿«å–æ‰æœƒé‡æ–°è½‰æ›
         public static ModelSnapshot ParseDocument(Document doc)
         {
             var snapshot = new ModelSnapshot { ModelName = doc.Title };
 
-            // ©Ò¦³¼Ó¼h¨Ì°ª«×±Æ§Ç¡A§ä¤£¨ì¼Ó¼h°Ñ¼Æ®É¥Î°ª«×§PÂ_
+            // æ‰€æœ‰æ¨“å±¤ä¾é«˜åº¦æ’åºï¼Œæ‰¾ä¸åˆ°æ¨“å±¤åƒæ•¸æ™‚ç”¨é«˜åº¦åˆ¤æ–·
             var levels = new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>()
                 .OrderBy(l => l.ProjectElevation).ToList();
 
-            // ¼Ó¼h°ªµ{¡]mm¡^¡G¤ñ¹ï®É§PÂ_¾Ç¥Í¬O¤£¬O§â¬Y¤@¼hªº°ªµ{µe¿ù
+            // æ¨“å±¤é«˜ç¨‹ï¼ˆmmï¼‰ï¼šæ¯”å°æ™‚åˆ¤æ–·å­¸ç”Ÿæ˜¯ä¸æ˜¯æŠŠæŸä¸€å±¤çš„é«˜ç¨‹ç•«éŒ¯
             foreach (var lv in levels)
                 snapshot.Levels.Add(new LevelSnapshot { Id = lv.Id.Value, Name = lv.Name, Elevation = lv.ProjectElevation * FT_TO_MM });
 
@@ -55,7 +55,7 @@ namespace RevitGradingTool
                 snapshot.Elements.Add(ParseElement(doc, el, levels));
             }
 
-            // ©T©w¶¶§Ç¡]Ãş§O¡BId¡^¡A¨C¦¸¶×¥Xµ²ªG¤@­P
+            // å›ºå®šé †åºï¼ˆé¡åˆ¥ã€Idï¼‰ï¼Œæ¯æ¬¡åŒ¯å‡ºçµæœä¸€è‡´
             snapshot.Elements.Sort((a, b) =>
             {
                 int c = string.CompareOrdinal(a.CategoryKey, b.CategoryKey);
@@ -64,15 +64,15 @@ namespace RevitGradingTool
             return snapshot;
         }
 
-        // ­n¤ñ¹ïªººc¥ó¡G¾Ç¥Í¡u©ñ¤F / ¨S©ñ / ©ñ¿ù¡v³£­n¯à§ì¨ìªº¹êÅéºc¥ó
+        // è¦æ¯”å°çš„æ§‹ä»¶ï¼šå­¸ç”Ÿã€Œæ”¾äº† / æ²’æ”¾ / æ”¾éŒ¯ã€éƒ½è¦èƒ½æŠ“åˆ°çš„å¯¦é«”æ§‹ä»¶
         private static bool ShouldCompare(Element el)
         {
             var cat = el.Category;
             if (cat == null || cat.CategoryType != CategoryType.Model || el.ViewSpecific) return false;
             var bic = cat.BuiltInCategory;
-            if (bic == BuiltInCategory.OST_Mass) return false;   // ¶qÅé¬O·§©À³]­p¥Î¡A¤£¬Oºc¥ó
+            if (bic == BuiltInCategory.OST_Mass) return false;   // é‡é«”æ˜¯æ¦‚å¿µè¨­è¨ˆç”¨ï¼Œä¸æ˜¯æ§‹ä»¶
 
-            // Äæ§ıªº²Õ¦¨¹s¥ó¡]Äæ§ı¬W¡B³»³¡§ß¤â¡B§ß¤â¡B¤ä¼µ¡BºİÂI¡K¡^¸òµÛÄæ§ı¤ñ¹ï¡A¤£³æ¿W¦C¥X
+            // æ¬„æ†çš„çµ„æˆé›¶ä»¶ï¼ˆæ¬„æ†æŸ±ã€é ‚éƒ¨æ‰¶æ‰‹ã€æ‰¶æ‰‹ã€æ”¯æ’ã€ç«¯é»â€¦ï¼‰è·Ÿè‘—æ¬„æ†æ¯”å°ï¼Œä¸å–®ç¨åˆ—å‡º
             string bicName = bic.ToString();
             if (bicName.StartsWith("OST_Railing") || bic == BuiltInCategory.OST_StairsRailingBaluster ||
                 bic == BuiltInCategory.OST_StairsRailingRail)
@@ -80,15 +80,15 @@ namespace RevitGradingTool
 
             if (el is FamilyInstance fi)
             {
-                if (fi.SuperComponent != null) return false;   // ±_ª¬¤l¤¸¥ó¸òµÛ¤W¼h±Ú¸s¤ñ¹ï¡AÁ×§K­«½Æ­pºâ
-                if (el is Panel || el is Mullion) return false; // ±c¹õ´OªO¡B½İ®Ø¡G¥H¾ã­±±c¹õÀğ¤ñ¹ï
+                if (fi.SuperComponent != null) return false;   // å·¢ç‹€å­å…ƒä»¶è·Ÿè‘—ä¸Šå±¤æ—ç¾¤æ¯”å°ï¼Œé¿å…é‡è¤‡è¨ˆç®—
+                if (el is Panel || el is Mullion) return false; // å¸·å¹•åµŒæ¿ã€è±æ¡†ï¼šä»¥æ•´é¢å¸·å¹•ç‰†æ¯”å°
                 return true;
             }
-            if (el is Wall w) return !w.IsStackedWallMember;   // Å|¼hÀğªº¤lÀğ¸òµÛÅ|¼hÀğ
-            if (el is HostObject) return true;                  // ¼ÓªO¡B«Î³»¡B¤ÑªáªO¡B¦a§Î¹êÅé¡K
-            if (el is Stairs || el is Railing) return true;     // ¼Ó±è¥H¾ã®y¤ñ¹ï¡]±è¬q¡B¥­¥xªº¸ê°T·J¾ã¦b¼Ó±è¤W¡^
-            if (el is MEPCurve) return true;                    // ºŞ¡B­·ºŞ¡B¹qºŞ¡B¹qÆl¬[
-            if (el is Opening) return true;                     // ½İ¤«¶}¤fµ¥
+            if (el is Wall w) return !w.IsStackedWallMember;   // ç–Šå±¤ç‰†çš„å­ç‰†è·Ÿè‘—ç–Šå±¤ç‰†
+            if (el is HostObject) return true;                  // æ¨“æ¿ã€å±‹é ‚ã€å¤©èŠ±æ¿ã€åœ°å½¢å¯¦é«”â€¦
+            if (el is Stairs || el is Railing) return true;     // æ¨“æ¢¯ä»¥æ•´åº§æ¯”å°ï¼ˆæ¢¯æ®µã€å¹³å°çš„è³‡è¨Šå½™æ•´åœ¨æ¨“æ¢¯ä¸Šï¼‰
+            if (el is MEPCurve) return true;                    // ç®¡ã€é¢¨ç®¡ã€é›»ç®¡ã€é›»çºœæ¶
+            if (el is Opening) return true;                     // è±äº•é–‹å£ç­‰
             if (el is DirectShape) return true;
             if (bic == BuiltInCategory.OST_Ramps) return true;
             return false;
@@ -100,7 +100,7 @@ namespace RevitGradingTool
             var snap = new ElementSnapshot
             {
                 Id = el.Id.Value,
-                // §ÛÅ§ÀË¬d¥Î¡Gºc¥ó«Ø¥ß®É´N©T©wªº¨­¤ÀÃÒ¡A®³§O¤HªºÀÉ®×­×§ï®É·|¸òµÛ¤@°_½Æ»s
+                // æŠ„è¥²æª¢æŸ¥ç”¨ï¼šæ§‹ä»¶å»ºç«‹æ™‚å°±å›ºå®šçš„èº«åˆ†è­‰ï¼Œæ‹¿åˆ¥äººçš„æª”æ¡ˆä¿®æ”¹æ™‚æœƒè·Ÿè‘—ä¸€èµ·è¤‡è£½
                 UniqueId = el.UniqueId,
                 Category = el.Category?.Name ?? "Unknown",
                 CategoryKey = bic != BuiltInCategory.INVALID ? bic.ToString() : (el.Category?.Name ?? ""),
@@ -110,7 +110,7 @@ namespace RevitGradingTool
             ReadPosition(el, bic, snap);
             snap.HostId = HostIdOf(el);
 
-            // Åª¨úºc¥ó©Ò¦b¼Ó¼h¡]¤£¦PÃş§O¥Î¤£¦P°Ñ¼Æ¡^
+            // è®€å–æ§‹ä»¶æ‰€åœ¨æ¨“å±¤ï¼ˆä¸åŒé¡åˆ¥ç”¨ä¸åŒåƒæ•¸ï¼‰
             Parameter levelParam;
             if (bic == BuiltInCategory.OST_StructuralFraming)
                 levelParam = el.get_Parameter(BuiltInParameter.INSTANCE_REFERENCE_LEVEL_PARAM);
@@ -129,7 +129,7 @@ namespace RevitGradingTool
                 snap.Level = levelEl?.Name ?? "";
             }
 
-            // °Ñ¼ÆÅª¤£¨ì¼Ó¼h¡]¨Ò¦p¤º«Ø±Ú¸s¡^¡G¥ı¬İ¤¸¯À¥»¨­ªº LevelId¡A¦A¨Ì°ª«×§ä©Ò¦b¼Ó¼h
+            // åƒæ•¸è®€ä¸åˆ°æ¨“å±¤ï¼ˆä¾‹å¦‚å…§å»ºæ—ç¾¤ï¼‰ï¼šå…ˆçœ‹å…ƒç´ æœ¬èº«çš„ LevelIdï¼Œå†ä¾é«˜åº¦æ‰¾æ‰€åœ¨æ¨“å±¤
             if (string.IsNullOrEmpty(snap.Level))
             {
                 Level lv = el.LevelId != ElementId.InvalidElementId ? doc.GetElement(el.LevelId) as Level : null;
@@ -161,15 +161,15 @@ namespace RevitGradingTool
             return snap;
         }
 
-        // ¤º«Ø±Ú¸s¡]¤âµeªº³y«¬Àğ¡B³y«¬ª©¡K¡^¨S¦³¤Ø¤o°Ñ¼Æ¡G°O¿ı¥~®Øªø¼e°ª©M¹êÅéÅé¿n¡A
-        // ¤ñ¹ï®É¤~¤À±o¥X¡u§Îª¬µe¿ù¡v©M¡u¾ã­Ó©ñ¿ù¦ì¸m¡v
+        // å…§å»ºæ—ç¾¤ï¼ˆæ‰‹ç•«çš„é€ å‹ç‰†ã€é€ å‹ç‰ˆâ€¦ï¼‰æ²’æœ‰å°ºå¯¸åƒæ•¸ï¼šè¨˜éŒ„å¤–æ¡†é•·å¯¬é«˜å’Œå¯¦é«”é«”ç©ï¼Œ
+        // æ¯”å°æ™‚æ‰åˆ†å¾—å‡ºã€Œå½¢ç‹€ç•«éŒ¯ã€å’Œã€Œæ•´å€‹æ”¾éŒ¯ä½ç½®ã€
         private const double FT3_TO_M3 = 0.028316846592;
 
-        // ¦Û¤v«Øªºªùµ¡±Ú¸s±`¥Î¦Û­q°Ñ¼Æ¡A¤£¬O¤º«Øªº¼e«×¡B°ª«×¡G¤º«Ø°Ñ¼Æ§ä¤£¨ì®É¦A¨Ì¦WºÙ§ä
+        // è‡ªå·±å»ºçš„é–€çª—æ—ç¾¤å¸¸ç”¨è‡ªè¨‚åƒæ•¸ï¼Œä¸æ˜¯å…§å»ºçš„å¯¬åº¦ã€é«˜åº¦ï¼šå…§å»ºåƒæ•¸æ‰¾ä¸åˆ°æ™‚å†ä¾åç¨±æ‰¾
         private static readonly string[] WIDTH_NAMES = { "\u5bec\u5ea6", "\u5bec", "Width" };
         private static readonly string[] HEIGHT_NAMES = { "\u9ad8\u5ea6", "\u9ad8", "Height" };
 
-        // ¨Ì§Ç§ä²Ä¤@­Ó¦³­Èªºªø«×°Ñ¼Æ¡]¥ı¤º«Ø°Ñ¼Æ¡B¦A¨Ì¦WºÙ¡F³£¬O¥ı¬İ¹êÅé¡A¦A¬İÃş«¬¡^
+        // ä¾åºæ‰¾ç¬¬ä¸€å€‹æœ‰å€¼çš„é•·åº¦åƒæ•¸ï¼ˆå…ˆå…§å»ºåƒæ•¸ã€å†ä¾åç¨±ï¼›éƒ½æ˜¯å…ˆçœ‹å¯¦é«”ï¼Œå†çœ‹é¡å‹ï¼‰
         private static void PutSizeMM(ElementSnapshot snap, FamilyInstance fi, string key, string[] names, params BuiltInParameter[] bips)
         {
             var found = new List<Parameter>();
@@ -206,7 +206,7 @@ namespace RevitGradingTool
             double volume = SolidVolume(el.get_Geometry(new Options { ComputeReferences = false }));
             if (volume > 0) snap.Nums[ShapeKeys.Volume] = Math.Round(volume * FT3_TO_M3, 4);
 
-            // ¤º«Ø±Ú¸sÅª¤£¨ìºc¥ó§÷½è¡A§ï±q´X¦ó­±¦¬¶°¡]¦WºÙ¤£¦P®É¾a§÷½è©M¥~§Î§PÂ_¬O¤£¬O¦P¤@­ÓªF¦è¡^
+            // å…§å»ºæ—ç¾¤è®€ä¸åˆ°æ§‹ä»¶æè³ªï¼Œæ”¹å¾å¹¾ä½•é¢æ”¶é›†ï¼ˆåç¨±ä¸åŒæ™‚é æè³ªå’Œå¤–å½¢åˆ¤æ–·æ˜¯ä¸æ˜¯åŒä¸€å€‹æ±è¥¿ï¼‰
             if (string.IsNullOrEmpty(snap.Material))
             {
                 var mats = new SortedDictionary<string, Material>();
@@ -233,8 +233,8 @@ namespace RevitGradingTool
             }
         }
 
-        // §÷½èÄİ©Ê¡uÃş§O|R,G,B|³z©ú«×|±K«×(kg/m3)¡v¡G§÷½è§ï¦W«á³o¨Ç³£¤£ÅÜ¡A
-        // ¤ñ¹ï®É¦WºÙ¤£¦P¦ıÄİ©Ê¬Û¦P´Nµø¬°¦P¤@ºØ§÷½è
+        // æè³ªå±¬æ€§ã€Œé¡åˆ¥|R,G,B|é€æ˜åº¦|å¯†åº¦(kg/m3)ã€ï¼šæè³ªæ”¹åå¾Œé€™äº›éƒ½ä¸è®Šï¼Œ
+        // æ¯”å°æ™‚åç¨±ä¸åŒä½†å±¬æ€§ç›¸åŒå°±è¦–ç‚ºåŒä¸€ç¨®æè³ª
         private static string MaterialSig(Document doc, Material m)
         {
             string color = m.Color != null && m.Color.IsValid ? $"{m.Color.Red},{m.Color.Green},{m.Color.Blue}" : "-";
@@ -248,7 +248,7 @@ namespace RevitGradingTool
             return $"{m.MaterialClass ?? ""}|{color}|{m.Transparency}|{density}";
         }
 
-        // ¹êÅéÅé¿nÁ`©M¡]¥ß¤è­^¤Ø¡^¡A±Ú¸s¸Ìªº´X¦ó¥i¯à¥]¦b GeometryInstance ¸Ì
+        // å¯¦é«”é«”ç©ç¸½å’Œï¼ˆç«‹æ–¹è‹±å°ºï¼‰ï¼Œæ—ç¾¤è£¡çš„å¹¾ä½•å¯èƒ½åŒ…åœ¨ GeometryInstance è£¡
         private static double SolidVolume(GeometryElement geo)
         {
             double v = 0;
@@ -261,11 +261,11 @@ namespace RevitGradingTool
             return v;
         }
 
-        // ¦ì¸m»P±ÛÂà¨¤¡]­ì¥» 6 ­ÓÃş§Oªººâªk¤£ÅÜ¡^
+        // ä½ç½®èˆ‡æ—‹è½‰è§’ï¼ˆåŸæœ¬ 6 å€‹é¡åˆ¥çš„ç®—æ³•ä¸è®Šï¼‰
         private static void ReadPosition(Element el, BuiltInCategory bic, ElementSnapshot snap)
         {
-            // ¤º«Ø±Ú¸s¡]in-place¡^ªº©w¦ìÂI©T©w¦b±M®×­ìÂI (0,0,0)¡A¸òºc¥ó¹ê»Ú¦ì¸mµLÃö¡A
-            // ¾ã´É°¾²¾®É©w¦ìÂI¤]¤£·|¸òµÛ°Ê¡C§ï¥Î¥~®Ø¤¤¤ß·í¦ì¸m
+            // å…§å»ºæ—ç¾¤ï¼ˆin-placeï¼‰çš„å®šä½é»å›ºå®šåœ¨å°ˆæ¡ˆåŸé» (0,0,0)ï¼Œè·Ÿæ§‹ä»¶å¯¦éš›ä½ç½®ç„¡é—œï¼Œ
+            // æ•´æ£Ÿåç§»æ™‚å®šä½é»ä¹Ÿä¸æœƒè·Ÿè‘—å‹•ã€‚æ”¹ç”¨å¤–æ¡†ä¸­å¿ƒç•¶ä½ç½®
             BoundingBoxXYZ inPlaceBox = (el is FamilyInstance fiIp && fiIp.Symbol?.Family?.IsInPlace == true)
                 ? el.get_BoundingBox(null) : null;
 
@@ -280,7 +280,7 @@ namespace RevitGradingTool
                 snap.Y = lp.Point.Y * FT_TO_MM;
                 snap.Z = lp.Point.Z * FT_TO_MM;
 
-                // ¬Wªº°ª«×¥Î¥~®Ø¤¤¤ß¡]¬Wªº©w¦ìÂI¦b¬W©³¡^
+                // æŸ±çš„é«˜åº¦ç”¨å¤–æ¡†ä¸­å¿ƒï¼ˆæŸ±çš„å®šä½é»åœ¨æŸ±åº•ï¼‰
                 if (bic == BuiltInCategory.OST_StructuralColumns)
                 {
                     BoundingBoxXYZ bb = el.get_BoundingBox(null);
@@ -354,8 +354,8 @@ namespace RevitGradingTool
                     }
                 }
 
-                // ±Ú¸s¡]¨Ò¦p¤º«Ø±Ú¸sªº±ç¡^¡B¼Ó±è¡BÄæ§ıªº´X¦ó±`¥]¦b GeometryInstance ¸Ì¡A
-                // ¤W­±§ì¤£¨ì¹êÅé¡A§ï¥Î¥~®Ø¤¤¤ß
+                // æ—ç¾¤ï¼ˆä¾‹å¦‚å…§å»ºæ—ç¾¤çš„æ¢ï¼‰ã€æ¨“æ¢¯ã€æ¬„æ†çš„å¹¾ä½•å¸¸åŒ…åœ¨ GeometryInstance è£¡ï¼Œ
+                // ä¸Šé¢æŠ“ä¸åˆ°å¯¦é«”ï¼Œæ”¹ç”¨å¤–æ¡†ä¸­å¿ƒ
                 if (!positioned)
                 {
                     BoundingBoxXYZ bbox = el.get_BoundingBox(null);
@@ -370,7 +370,7 @@ namespace RevitGradingTool
             }
         }
 
-        // »İ­n¤ñ¹ïªº°Ñ¼Æ¡G¾Ç¥Í±`µe¿ù¡B¦ı¦ì¸m©MÃş«¬¦WºÙ¬İ¤£¥X¨Óªº¦a¤è
+        // éœ€è¦æ¯”å°çš„åƒæ•¸ï¼šå­¸ç”Ÿå¸¸ç•«éŒ¯ã€ä½†ä½ç½®å’Œé¡å‹åç¨±çœ‹ä¸å‡ºä¾†çš„åœ°æ–¹
         private static void ReadProperties(Document doc, Element el, BuiltInCategory bic, ElementSnapshot snap)
         {
             if (el is Wall wall)
@@ -381,7 +381,7 @@ namespace RevitGradingTool
             else if (el is Floor)
             {
                 PutParamMM(snap, el, BuiltInParameter.FLOOR_ATTR_THICKNESS_PARAM, "\u539a\u5ea6");
-                // ¥~®Ø¡G¼ÓªO¤À¶ô¤è¦¡©M¼Ğ·Ç¤£¦P®É¡A¥Î­«Å|½d³ò§PÂ_¬O¤£¬Oµe¦P¤@¶ô
+                // å¤–æ¡†ï¼šæ¨“æ¿åˆ†å¡Šæ–¹å¼å’Œæ¨™æº–ä¸åŒæ™‚ï¼Œç”¨é‡ç–Šç¯„åœåˆ¤æ–·æ˜¯ä¸æ˜¯ç•«åŒä¸€å¡Š
                 var fbb = el.get_BoundingBox(null);
                 if (fbb != null)
                 {
@@ -392,11 +392,11 @@ namespace RevitGradingTool
             else if (el is FamilyInstance fi &&
                      (bic == BuiltInCategory.OST_Doors || bic == BuiltInCategory.OST_Windows))
             {
-                // ªù¶}¦Vµe¤Ï¡B¥ª¥k¶}¤Ï¡G¦ì¸m©MÃş«¬³£¤@¼Ë¡A¥u¦³Â½Âàª¬ºA¤£¦P
+                // é–€é–‹å‘ç•«åã€å·¦å³é–‹åï¼šä½ç½®å’Œé¡å‹éƒ½ä¸€æ¨£ï¼Œåªæœ‰ç¿»è½‰ç‹€æ…‹ä¸åŒ
                 snap.Texts["\u5167\u5916\u7ffb\u8f49"] = fi.FacingFlipped ? "\u662f" : "\u5426";
                 snap.Texts["\u5de6\u53f3\u7ffb\u8f49"] = fi.HandFlipped ? "\u662f" : "\u5426";
 
-                // ¹ê»Ú¼e«×¡B°ª«×¡GÃş«¬¦WºÙ¤£¦P¦ı¤Ø¤o¬Û¦P®Éºâ¥¿½T¡]±Ú¸s¨S¦³³o¨Ç°Ñ¼Æ´N·ÓÂÂ¤ñ¹ï¦WºÙ¡^
+                // å¯¦éš›å¯¬åº¦ã€é«˜åº¦ï¼šé¡å‹åç¨±ä¸åŒä½†å°ºå¯¸ç›¸åŒæ™‚ç®—æ­£ç¢ºï¼ˆæ—ç¾¤æ²’æœ‰é€™äº›åƒæ•¸å°±ç…§èˆŠæ¯”å°åç¨±ï¼‰
                 PutSizeMM(snap, fi, "\u5bec\u5ea6", WIDTH_NAMES, BuiltInParameter.DOOR_WIDTH, BuiltInParameter.WINDOW_WIDTH,
                     BuiltInParameter.FAMILY_WIDTH_PARAM, BuiltInParameter.FAMILY_ROUGH_WIDTH_PARAM);
                 PutSizeMM(snap, fi, "\u9ad8\u5ea6", HEIGHT_NAMES, BuiltInParameter.DOOR_HEIGHT, BuiltInParameter.WINDOW_HEIGHT,
@@ -404,10 +404,10 @@ namespace RevitGradingTool
             }
             else if (el is FamilyInstance sfi && sfi.Symbol?.Family?.IsInPlace != true && !NotSized(bic))
             {
-                // ½Ã¯D¡B³]³Æ¡B®a¨ã¡K¡G°O¿ı¹ê»Ú¤j¤p¡AÃş«¬¦WºÙ¤£¦P¦ı¤j¤p¤@¼Ë®Éºâ¦P¤@­ÓÃş«¬
+                // è¡›æµ´ã€è¨­å‚™ã€å®¶å…·â€¦ï¼šè¨˜éŒ„å¯¦éš›å¤§å°ï¼Œé¡å‹åç¨±ä¸åŒä½†å¤§å°ä¸€æ¨£æ™‚ç®—åŒä¸€å€‹é¡å‹
                 PutSize(el, snap, snap.Rotation);
-                // ¦ì¸m§ï¥Î¥~®Ø¤¤¤ß¡G³o¨Ç±Ú¸sªº´¡¤JÂI±`¦b¨¤¸¨¡]¨Ò¦p¯D¬û¡^¡AÂà 180 «×©ñ¦b¦P¤@­Ó¦ì¸m®É´¡¤JÂI·|®t¤@¾ã­Ó¯D¬û¡A
-                // ¥Î´¡¤JÂI¤ñ·|ÅÜ¦¨¡u¯Ê¤Ö¡Ï¦h¾l¡v
+                // ä½ç½®æ”¹ç”¨å¤–æ¡†ä¸­å¿ƒï¼šé€™äº›æ—ç¾¤çš„æ’å…¥é»å¸¸åœ¨è§’è½ï¼ˆä¾‹å¦‚æµ´ç¼¸ï¼‰ï¼Œè½‰ 180 åº¦æ”¾åœ¨åŒä¸€å€‹ä½ç½®æ™‚æ’å…¥é»æœƒå·®ä¸€æ•´å€‹æµ´ç¼¸ï¼Œ
+                // ç”¨æ’å…¥é»æ¯”æœƒè®Šæˆã€Œç¼ºå°‘ï¼‹å¤šé¤˜ã€
                 var cbb = el.get_BoundingBox(null);
                 if (cbb != null)
                 {
@@ -419,7 +419,7 @@ namespace RevitGradingTool
             }
             else if (bic == BuiltInCategory.OST_Ramps)
             {
-                // ©Y¹D¡GÃş«¬¦WºÙ¡]¡u¦æ¤H©Y¹D (1/10)-Á¡ªO«p«× 15cm¡v¡uRamp 1¡v¡^¤£¦P¦ı¤j¤p¤@¼Ë®Éºâ¦P¤@­ÓÃş«¬
+                // å¡é“ï¼šé¡å‹åç¨±ï¼ˆã€Œè¡Œäººå¡é“ (1/10)-è–„æ¿åšåº¦ 15cmã€ã€ŒRamp 1ã€ï¼‰ä¸åŒä½†å¤§å°ä¸€æ¨£æ™‚ç®—åŒä¸€å€‹é¡å‹
                 PutSize(el, snap, 0);
             }
             else if (el is Stairs st)
@@ -450,7 +450,7 @@ namespace RevitGradingTool
             snap.Texts["\u5e95\u90e8\u6a13\u5c64"] = LevelName(doc, st, BuiltInParameter.STAIRS_BASE_LEVEL_PARAM);
             snap.Texts["\u9802\u90e8\u6a13\u5c64"] = LevelName(doc, st, BuiltInParameter.STAIRS_TOP_LEVEL_PARAM);
 
-            // ±è¬q¡G¨Ì°ª«×±Æ§Ç¡A³v¬q°O¼e«×»P½İªO°_°W³]©w
+            // æ¢¯æ®µï¼šä¾é«˜åº¦æ’åºï¼Œé€æ®µè¨˜å¯¬åº¦èˆ‡è±æ¿èµ·è¨–è¨­å®š
             var runs = st.GetStairsRuns().Select(id => doc.GetElement(id) as StairsRun)
                 .Where(r => r != null).OrderBy(r => r.BaseElevation).ToList();
             snap.Nums["\u68af\u6bb5\u6578"] = runs.Count;
@@ -462,7 +462,7 @@ namespace RevitGradingTool
             }
             snap.Nums["\u5e73\u53f0\u6578"] = st.GetStairsLandings().Count;
 
-            // ¼Ó±è¤è¦V¡G²Ä¤@¬q±è¬qªº¦æ¶i¤è¦V¡]¤W¼Ó¤è¦Vµe¤Ï¡B¾ã®yÂà¿ù¤è¦V³£·|§ïÅÜ¥¦¡^
+            // æ¨“æ¢¯æ–¹å‘ï¼šç¬¬ä¸€æ®µæ¢¯æ®µçš„è¡Œé€²æ–¹å‘ï¼ˆä¸Šæ¨“æ–¹å‘ç•«åã€æ•´åº§è½‰éŒ¯æ–¹å‘éƒ½æœƒæ”¹è®Šå®ƒï¼‰
             if (runs.Count > 0)
             {
                 foreach (Curve c in runs[0].GetStairsPath())
@@ -473,7 +473,7 @@ namespace RevitGradingTool
                 }
             }
 
-            // Ãş«¬¤º®e¡G¾Ç¥Í±`ª½±µ§ïÃş«¬°Ñ¼Æ«o¨S§ïÃş«¬¦WºÙ
+            // é¡å‹å…§å®¹ï¼šå­¸ç”Ÿå¸¸ç›´æ¥æ”¹é¡å‹åƒæ•¸å»æ²’æ”¹é¡å‹åç¨±
             if (doc.GetElement(st.GetTypeId()) is StairsType stype)
             {
                 snap.Nums["\u6700\u5927\u7d1a\u9ad8"] = Math.Round(stype.MaxRiserHeight * FT_TO_MM, 1);
@@ -483,7 +483,7 @@ namespace RevitGradingTool
             }
         }
 
-        // ¨Ìªşªº¥DÅé¡]Àğ¤Wªºªùµ¡¡B¼Ó±è¤Wªº§ß¤â¡B¼ÓªO¤Wªº¶}¤f¡K¡^¡F¨Ìªş¦b¼Ó¼h¡B°Ñ¦Ò¥­­±¤Wªº¤£ºâ
+        // ä¾é™„çš„ä¸»é«”ï¼ˆç‰†ä¸Šçš„é–€çª—ã€æ¨“æ¢¯ä¸Šçš„æ‰¶æ‰‹ã€æ¨“æ¿ä¸Šçš„é–‹å£â€¦ï¼‰ï¼›ä¾é™„åœ¨æ¨“å±¤ã€åƒè€ƒå¹³é¢ä¸Šçš„ä¸ç®—
         private static long HostIdOf(Element el)
         {
             if (el is FamilyInstance fi && fi.Host != null && !(fi.Host is Level)) return fi.Host.Id.Value;
@@ -500,13 +500,13 @@ namespace RevitGradingTool
             return doc.GetElement(p.AsElementId())?.Name ?? "";
         }
 
-        // ³o¨ÇÃş§OªºÃş«¬¦³¦Û¤vªº¤Ø¤o°Ñ¼Æ©Î¥t¥~¤ñ¹ï¡A¤£°O¿ı¥~Æ[¤j¤p
+        // é€™äº›é¡åˆ¥çš„é¡å‹æœ‰è‡ªå·±çš„å°ºå¯¸åƒæ•¸æˆ–å¦å¤–æ¯”å°ï¼Œä¸è¨˜éŒ„å¤–è§€å¤§å°
         private static bool NotSized(BuiltInCategory bic) =>
             bic == BuiltInCategory.OST_Doors || bic == BuiltInCategory.OST_Windows ||
             bic == BuiltInCategory.OST_StructuralColumns || bic == BuiltInCategory.OST_Columns ||
             bic == BuiltInCategory.OST_StructuralFraming || bic == BuiltInCategory.OST_StructuralFoundation;
 
-        // ¥~Æ[¤j¤p¡]ªø¡B¼e¡B°ª mm¡^¡G¥Î¥~®Ø¶q¡Aªø¡B¼e¬Oºc¥ó¦Û¤vªº¤è¦V¡]Âà 90 «×®É§â¥~®Øªº X¡BY ¹ï½Õ¦^¨Ó¡^
+        // å¤–è§€å¤§å°ï¼ˆé•·ã€å¯¬ã€é«˜ mmï¼‰ï¼šç”¨å¤–æ¡†é‡ï¼Œé•·ã€å¯¬æ˜¯æ§‹ä»¶è‡ªå·±çš„æ–¹å‘ï¼ˆè½‰ 90 åº¦æ™‚æŠŠå¤–æ¡†çš„ Xã€Y å°èª¿å›ä¾†ï¼‰
         private static void PutSize(Element el, ElementSnapshot snap, double rotationDeg)
         {
             var bb = el.get_BoundingBox(null);
@@ -532,8 +532,8 @@ namespace RevitGradingTool
             snap.Z = ((bb.Min.Z + bb.Max.Z) / 2) * FT_TO_MM;
         }
 
-        // ¨Ì°ª«×§äºc¥ó©Ò¦b¼Ó¼h¡G¨ú¡u°ª«× <= ºc¥ó¤¤¤ß + 0.5m¡vªº³Ì°ª¼Ó¼h¡C
-        // ¦h 0.5m ¬O¦]¬°±ç¡B¼ÓªOªº¤¤¤ß²¤§C©ó¥¦©ÒÄİªº¼Ó¼h½u
+        // ä¾é«˜åº¦æ‰¾æ§‹ä»¶æ‰€åœ¨æ¨“å±¤ï¼šå–ã€Œé«˜åº¦ <= æ§‹ä»¶ä¸­å¿ƒ + 0.5mã€çš„æœ€é«˜æ¨“å±¤ã€‚
+        // å¤š 0.5m æ˜¯å› ç‚ºæ¢ã€æ¨“æ¿çš„ä¸­å¿ƒç•¥ä½æ–¼å®ƒæ‰€å±¬çš„æ¨“å±¤ç·š
         private static Level LevelAtHeight(List<Level> levels, double zFt)
         {
             if (levels.Count == 0) return null;
